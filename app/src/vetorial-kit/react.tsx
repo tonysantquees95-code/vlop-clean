@@ -52,15 +52,16 @@ export function GuiaBoasVindas({ app, passos, aoConcluir }: { app: string; passo
   const [i, setI] = useState(0);
   const [pedindo, setPedindo] = useState(false);
   const p = passos[i];
-  const ultimo = i === passos.length - 1;
+  const ultimo = i >= passos.length - 1;
   const avancar = () => (ultimo ? aoConcluir() : setI(i + 1));
   async function permitir() {
-    if (!p.permissao) return avancar();
+    if (!p?.permissao) return avancar();
     setPedindo(true);
     try { await p.permissao.pedir(); } catch { /* recusou: segue, e o app pede de novo na hora de usar */ }
     setPedindo(false);
     avancar();
   }
+  if (!p) return null;
   return (
     <Caixa titulo={`Boas-vindas ao ${app}`}>
       <div className="vk-passos" aria-label={`Passo ${i + 1} de ${passos.length}`}>
