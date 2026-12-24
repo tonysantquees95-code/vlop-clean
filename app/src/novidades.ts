@@ -1,8 +1,8 @@
 // "O que há de novo": a tela que aparece depois de uma atualização.
 // REGRA: toda mudança que altere o que o app faz ou como se usa (função nova, melhoria de fluxo, correção) ganha uma linha AQUI,
 // com id = o maior id + 1. A tela mostra só o que a pessoa ainda não viu, então não depende do número da versão.
-export type TipoNovidade = "novo" | "melhoria" | "correcao";
-export interface Novidade { id: number; data: string; tipo: TipoNovidade; titulo: string; texto: string }
+import { ROTULO_NOVIDADE, novasDesde as novasDoKit, registroDeNovidades, ultimoId as ultimoDoKit, type Novidade, type TipoNovidade } from "./vetorial-kit/novidades.ts";
+export type { Novidade, TipoNovidade };
 
 export const NOVIDADES: Novidade[] = [
   { id: 1, data: "2026-11-14", tipo: "novo", titulo: "Apresentação e novidades", texto: "Na primeira abertura o Vindexial mostra as funções, explica cada permissão e pede o aceite dos termos. Depois de cada atualização, esta tela conta o que mudou." },
@@ -63,18 +63,16 @@ export const NOVIDADES: Novidade[] = [
   { id: 56, data: "2026-12-10", tipo: "novo", titulo: "Compartilhar arquivos", texto: "Em Arquivos, toque no ícone de compartilhar ao lado de qualquer arquivo, ou marque vários e use Compartilhar, para mandar pelo WhatsApp, e-mail, Drive e outros apps. No computador, o botão Mostrar na pasta leva você até o arquivo." },
   { id: 57, data: "2026-12-10", tipo: "novo", titulo: "Atalhos rápidos para os arquivos", texto: "O Painel agora tem Acesso rápido: um toque abre Recentes, Downloads, Documentos, Fotos ou Vídeos. No Android, segure o ícone do Vlop Clean na tela inicial para ir direto em Arquivos ou Downloads." },
   { id: 58, data: "2026-12-11", tipo: "melhoria", titulo: "Atualização mais conferida", texto: "O Vlop Clean só baixa atualização da página oficial dele no GitHub e só instala depois de conferir o código do arquivo (SHA-256). Sem esse código, ele não atualiza — assim nenhum arquivo trocado no caminho entra no seu aparelho. O navegador da suíte agora se chama 15 Browser na lista de apps." },
+  { id: 59, data: "2026-12-24", tipo: "melhoria", titulo: "Avisos no padrão da suíte", texto: "O aviso de atualização, com a barra do download, e esta tela de novidades agora são os mesmos de todos os apps da Vetorial Tech, com as cores do tema que você escolheu. A conferência do arquivo (SHA-256) continua obrigatória antes de instalar." },
 ];
 
-export const ROTULO: Record<TipoNovidade, string> = { novo: "Novo", melhoria: "Melhorou", correcao: "Corrigido" };
-export const ultimoId = (lista: Novidade[] = NOVIDADES): number => lista.reduce((m, n) => Math.max(m, n.id), 0);
+export const ROTULO = ROTULO_NOVIDADE;
+export const ultimoId = (lista: Novidade[] = NOVIDADES): number => ultimoDoKit(lista);
 /** O que a pessoa ainda não viu, da mais nova para a mais antiga. */
-export const novasDesde = (visto: number, lista: Novidade[] = NOVIDADES): Novidade[] => lista.filter((n) => n.id > visto).sort((a, b) => b.id - a.id);
+export const novasDesde = (visto: number, lista: Novidade[] = NOVIDADES): Novidade[] => novasDoKit(visto, lista);
 
-const CHAVE = "vindex.novidades.vistas";
+// a chave antiga continua, para ninguém ver a lista inteira de novo depois desta versão
+const registro = registroDeNovidades("vindex.novidades.vistas", NOVIDADES);
 /** null = nunca guardou (primeira instalação: a apresentação já explica tudo, então não mostra o histórico). */
-export function lerVisto(): number | null {
-  try { const v = localStorage.getItem(CHAVE); if (v === null) return null; const n = Number(v); return Number.isInteger(n) && n >= 0 ? n : null; } catch { return null; }
-}
-export function marcarVisto(id: number = ultimoId()): void {
-  try { localStorage.setItem(CHAVE, String(id)); } catch { /* sem armazenamento: mostra de novo na próxima vez */ }
-}
+export const lerVisto = (): number | null => registro.lerVisto();
+export const marcarVisto = (id: number = ultimoId()): void => registro.marcarVisto(id);
