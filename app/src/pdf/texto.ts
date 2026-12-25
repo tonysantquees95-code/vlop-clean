@@ -41,9 +41,10 @@ export type BlocoDeTexto = { tipo: "titulo" | "paragrafo" | "item"; nivel: numbe
 const MARCADOR = /^([•●▪◦·\-–—*\uf000-\uf0ff]|\d{1,3}[.)]|[a-zA-Z][.)])\s+/;
 
 /** Transforma as linhas das páginas em títulos, parágrafos e itens de lista (para virar Word ou texto). */
-export function blocosDe(paginas: TextoDaPagina[]): BlocoDeTexto[] {
+export function blocosDe(paginas: TextoDaPagina[], opcoes: { base?: number; entreLinhas?: number } = {}): BlocoDeTexto[] {
   const alturas = paginas.flatMap((p) => p.linhas.map((l) => l.altura)).filter((h) => h > 0);
-  const base = mediana(alturas) || 10;
+  // `base` = altura da letra normal; quem lê um pedaço da página (uma coluna) passa a da página toda
+  const base = opcoes.base || mediana(alturas) || 10;
   const blocos: BlocoDeTexto[] = [];
   for (const [pi, pg] of paginas.entries()) {
     const maiorLargura = Math.max(1, ...pg.linhas.map((l) => (l.partes.length ? l.partes[l.partes.length - 1].fim - l.partes[0].x : 0)));
@@ -66,7 +67,7 @@ export function blocosDe(paginas: TextoDaPagina[]): BlocoDeTexto[] {
       const ehTitulo = razao >= 1.25 && l.texto.length <= 110;
       const marcador = MARCADOR.test(l.texto);
       const lacuna = anterior ? anterior.y - l.y : Infinity;
-      const mesmaFrase = !!(atual && anterior && (atual as BlocoDeTexto).tipo === "paragrafo" && !ehTitulo && !marcador && lacuna <= l.altura * 1.65 && Math.abs(l.x - anterior.x) <= l.altura * 2.2 && anteriorLonga(anterior, maiorLargura));
+      const mesmaFrase = !!(atual && anterior && (atual as BlocoDeTexto).tipo === "paragrafo" && !ehTitulo && !marcador && lacuna <= (opcoes.entreLinhas ? Math.max(l.altura, base) * opcoes.entreLinhas : l.altura * 1.65) && Math.abs(l.x - anterior.x) <= l.altura * 2.2 && anteriorLonga(anterior, maiorLargura));
       if (mesmaFrase && atual) { const a = atual as BlocoDeTexto; a.texto += (a.texto.endsWith("-") ? "" : " ") + l.texto; }
       else if (ehTitulo) abrir({ tipo: "titulo", nivel: razao >= 1.6 ? 1 : razao >= 1.35 ? 2 : 3, texto: l.texto, paginaNova: false });
       else if (marcador) abrir({ tipo: "item", nivel: 0, texto: l.texto.replace(MARCADOR, ""), paginaNova: false });

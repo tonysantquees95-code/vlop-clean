@@ -174,6 +174,21 @@ export async function acharPaginasEmBranco(dados: Uint8Array, sensibilidade: str
   } finally { void doc.destroy(); }
 }
 
+/** Pixels da página em cinza (um byte por pixel, 0 = preto), para achar as retas das tabelas (pdf/layout.ts). */
+export function cinzaDe(c: HTMLCanvasElement): Uint8Array {
+  const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+  const r = new Uint8Array(c.width * c.height);
+  for (let i = 0, j = 0; j < r.length; i += 4, j++) r[j] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+  return r;
+}
+
+/** Pinta de branco as retas da tabela antes do OCR: com as bordas no meio, o leitor confunde linha com letra e erra as células. */
+export function apagarRetas(c: HTMLCanvasElement, retas: { x0: number; y0: number; x1: number; y1: number }[], folga = 3): void {
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#fff";
+  for (const r of retas) ctx.fillRect(r.x0 - folga, r.y0 - folga, r.x1 - r.x0 + folga * 2 + 1, r.y1 - r.y0 + folga * 2 + 1);
+}
+
 export interface PaginasParaLer { total: number; obter(i: number): Promise<HTMLCanvasElement>; fechar(): void }
 
 /** Abre o PDF para o OCR: cada página vira uma imagem (lado maior de até 1800 px), uma de cada vez. */

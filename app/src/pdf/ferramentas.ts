@@ -51,7 +51,7 @@ export const FORMATOS: { id: Formato; nome: string; texto: string }[] = [
 ];
 const FORMATOS_DA_FERRAMENTA: Record<string, Formato[]> = {
   "pdf-para-word": ["word", "pdf"], "word-para-pdf": ["word", "pdf"], "word-para-excel": ["word", "excel"], "excel-para-word": ["word", "excel"],
-  "pdf-para-excel": ["excel", "pdf"], "excel-para-pdf": ["excel", "pdf"], "imagem-para-pdf": ["imagem", "pdf"], "pdf-para-imagem": ["imagem", "pdf"]
+  "pdf-para-excel": ["excel", "pdf"], "escaneado-layout": ["word", "excel", "pdf"], "excel-para-pdf": ["excel", "pdf"], "imagem-para-pdf": ["imagem", "pdf"], "pdf-para-imagem": ["imagem", "pdf"]
 };
 export const formatosDe = (f: { id: string }): Formato[] => FORMATOS_DA_FERRAMENTA[f.id] ?? ["pdf"];
 
@@ -217,6 +217,55 @@ export const FERRAMENTAS: Ferramenta[] = [
       const paginas = (await lerTextoDasPaginas(a[0].dados, senha, progresso)).filter((p) => quais.includes(p.pagina));
       const { dados, blocos } = await docxDeTextoDePdf(paginas);
       return { saidas: [{ nome: `${semExtensao(a[0].nome)}.docx`, dados, mime: DOCX }], nota: `${blocos} trechos de texto levados para o Word. Confira títulos e listas.` };
+    }
+  },
+  {
+    id: "escaneado-layout", nome: "PDF escaneado para Word e Excel", texto: "Lê um PDF escaneado mantendo o layout: colunas de texto na ordem certa e tabelas com as células no lugar. As tabelas também saem numa planilha. Roda no seu aparelho, sem internet.", icone: "pdf_comparar", grupo: "converter", entrada: "pdf", varios: false,
+    campos: [
+      { id: "saida", tipo: "escolha", rotulo: "O que você quer", padrao: "os-dois", opcoes: [{ id: "os-dois", nome: "Word e planilha" }, { id: "word", nome: "Só o Word" }, { id: "excel", nome: "Só a planilha" }] },
+      { id: "idioma", tipo: "escolha", rotulo: "Idioma do documento", padrao: "por", opcoes: [{ id: "por", nome: "Português" }, { id: "eng", nome: "Inglês" }, { id: "spa", nome: "Espanhol" }] },
+      PAGINAS("Só estas páginas (vazio = todas)")
+    ],
+    async rodar(a, v, senha, progresso) {
+      const total = await ed.contarPaginas(a[0].dados, senha);
+      const quais = paginasOuTodas(txt(v, "paginas"), total);
+      if (quais.length > 60) throw new Error("Escolha até 60 páginas por vez: a leitura de texto é demorada.");
+      const { abrirParaLeitura, apagarRetas, cinzaDe } = await import("./navegador.ts");
+      const { lerComPosicao } = await import("../scanner/ocrNavegador.ts");
+      const { acharRetas, acharTabelas, layoutDaPagina } = await import("./layout.ts");
+      const { blocosDoLayout, folhasDoLayout, resumoDoLayout } = await import("./lerComLayout.ts");
+      const fonte = await abrirParaLeitura(a[0].dados, senha);
+      // as retas são achadas e apagadas antes da leitura (o OCR lê melhor sem as bordas); depois só ficam os números, e a imagem sai da memória
+      const retas: ReturnType<typeof acharRetas>[] = [], tamanhos: { largura: number; altura: number }[] = [];
+      let lidos;
+      try {
+        lidos = await lerComPosicao(quais.length, async (i) => {
+          const c = await fonte.obter(quais[i]);
+          tamanhos[i] = { largura: c.width, altura: c.height };
+          retas[i] = acharRetas(cinzaDe(c), c.width, c.height);
+          apagarRetas(c, [...retas[i].horizontais, ...retas[i].verticais]);
+          return c;
+        }, (an) => progresso(Math.max(0, an.pagina - 1) + (an.etapa === "Lendo" ? an.progresso : 0), an.total), true, undefined, String(v.idioma) as "por" | "eng" | "spa", true);
+      } finally { fonte.fechar(); }
+      const paginas = lidos.map((l, i) => {
+        const { largura, altura } = tamanhos[i];
+        const tabelas = acharTabelas(retas[i], l.palavras, largura, altura);
+        return { pagina: quais[i], palavras: l.palavras, altura, ...layoutDaPagina({ palavras: l.palavras, largura, altura, tabelas }) };
+      });
+      if (!paginas.some((p) => p.palavras.length)) throw new Error("Não achei texto. Confira se o idioma escolhido é o do documento e se a digitalização está nítida.");
+      const nome = semExtensao(a[0].nome), saida = txt(v, "saida");
+      const { docxDeBlocos, xlsxDeFolhas } = await import("./converter.ts");
+      const saidas: Resultado[] = [];
+      if (saida !== "excel") {
+        const blocos = blocosDoLayout(paginas).map((b) => b.tipo === "tabela" ? { tipo: "tabela" as const, linhas: b.linhas, paginaNova: b.paginaNova } : b.tipo === "titulo" ? { tipo: "titulo" as const, nivel: b.nivel, texto: b.texto, paginaNova: b.paginaNova } : { tipo: b.tipo, texto: b.texto, paginaNova: b.paginaNova });
+        saidas.push({ nome: `${nome}.docx`, dados: await docxDeBlocos(blocos), mime: DOCX });
+      }
+      if (saida !== "word") {
+        const folhas = folhasDoLayout(paginas);
+        if (folhas.length) saidas.push({ nome: `${nome}.xlsx`, dados: await xlsxDeFolhas(folhas), mime: XLSX });
+        else if (saida === "excel") throw new Error("Não achei tabela nem texto em colunas para levar à planilha.");
+      }
+      return { saidas, nota: resumoDoLayout(paginas) };
     }
   },
   {
