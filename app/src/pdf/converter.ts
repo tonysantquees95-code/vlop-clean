@@ -60,7 +60,7 @@ export async function docxDeBlocos(blocos: BlocoDoc[]): Promise<Uint8Array> {
 /** PDF → Word: o texto do PDF vira títulos, parágrafos e listas editáveis. */
 export async function docxDeTextoDePdf(paginas: TextoDaPagina[]): Promise<{ dados: Uint8Array; blocos: number }> {
   const blocos = blocosDeTexto(paginas);
-  if (!blocos.length) throw new Error("Não achei texto neste PDF. Se ele é uma foto ou digitalização, o texto não dá para converter ainda.");
+  if (!blocos.length) throw new Error("Não achei texto neste PDF. Se ele é uma foto ou digitalização, use a ferramenta PDF escaneado para Word e Excel.");
   return { dados: await docxDeBlocos(blocos), blocos: blocos.length };
 }
 
@@ -211,7 +211,7 @@ export async function xlsxDeFolhas(folhas: FolhaDoXlsx[]): Promise<Uint8Array> {
 /** PDF → Excel: cada página vira uma aba, com as colunas achadas pelo alinhamento do texto. */
 export async function xlsxDeTextoDePdf(paginas: TextoDaPagina[]): Promise<{ dados: Uint8Array; abas: number }> {
   const folhas = paginas.map((p) => ({ nome: `Página ${p.pagina + 1}`, linhas: tabelaDaPagina(p) })).filter((f) => f.linhas.length);
-  if (!folhas.length) throw new Error("Não achei texto neste PDF. Se ele é uma foto ou digitalização, ainda não dá para converter.");
+  if (!folhas.length) throw new Error("Não achei texto neste PDF. Se ele é uma foto ou digitalização, use a ferramenta PDF escaneado para Word e Excel.");
   return { dados: await xlsxDeFolhas(folhas), abas: folhas.length };
 }
 

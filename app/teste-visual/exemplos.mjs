@@ -90,3 +90,17 @@ export async function fotoComTexto() {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="700"><rect width="1400" height="700" fill="#f4f1ea"/>${t}</svg>`;
   return sharp(Buffer.from(svg)).jpeg({ quality: 90 }).toBuffer();
 }
+/** "Digitalização" de uma página com título, duas colunas de texto e uma tabela com linhas (para "PDF escaneado para Word e Excel"). */
+export async function pdfEscaneado() {
+  const d = await PDFDocument.create(); const f = await d.embedFont(StandardFonts.Helvetica), fb = await d.embedFont(StandardFonts.HelveticaBold);
+  const pg = d.addPage([595, 842]);
+  pg.drawText("RELATORIO DE VENDAS", { x: 150, y: 780, size: 22, font: fb });
+  const esq = ["A loja vendeu mais neste mes", "por causa da promocao de natal", "e do frete gratis no site."], dir = ["O estoque de camisetas acabou", "antes do previsto e precisa", "ser reposto na semana que vem."];
+  esq.forEach((t, k) => pg.drawText(t, { x: 50, y: 720 - k * 20, size: 12, font: f }));
+  dir.forEach((t, k) => pg.drawText(t, { x: 320, y: 720 - k * 20, size: 12, font: f }));
+  const xs = [50, 250, 400, 545], ys = [600, 570, 540, 510];
+  for (const y of ys) pg.drawLine({ start: { x: xs[0], y }, end: { x: xs[3], y }, thickness: 1.2 });
+  for (const x of xs) pg.drawLine({ start: { x, y: ys[0] }, end: { x, y: ys[3] }, thickness: 1.2 });
+  [["Produto", "Qtd", "Total"], ["Camiseta", "12", "359,40"], ["Bone", "5", "99,50"]].forEach((l, r) => l.forEach((t, c) => pg.drawText(t, { x: xs[c] + 10, y: ys[r] - 21, size: 12, font: r === 0 ? fb : f })));
+  return d.save();
+}

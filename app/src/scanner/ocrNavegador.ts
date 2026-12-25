@@ -28,7 +28,7 @@ const SEM_NOTICIA_MS = 60_000;
  * Lê o texto e, se pedido, a posição de cada palavra (para o PDF pesquisável). As imagens vêm uma a uma de `obter`
  * (assim só uma página grande fica na memória por vez). `sinal` cancela; se o leitor ficar 60 s sem dar notícia, para com um erro claro.
  */
-export async function lerComPosicao(total: number, obter: (i: number) => Promise<HTMLCanvasElement>, aoAndamento: (a: Andamento) => void, comPalavras = true, sinal?: AbortSignal, idioma: Idioma = "por"): Promise<Lido[]> {
+export async function lerComPosicao(total: number, obter: (i: number) => Promise<HTMLCanvasElement>, aoAndamento: (a: Andamento) => void, comPalavras = true, sinal?: AbortSignal, idioma: Idioma = "por", layout = false): Promise<Lido[]> {
   const { createWorker } = await import("tesseract.js");
   let atual = 1, ultimo = Date.now(), etapa = "iniciando";
   let abandonado = false, parar: (e: Error) => void = () => undefined;
@@ -54,6 +54,8 @@ export async function lerComPosicao(total: number, obter: (i: number) => Promise
   criando.then((w) => { if (abandonado) void w.terminate().catch(() => undefined); }, () => undefined);
   try {
     const worker = await Promise.race([criando, vigia]);
+    // `layout`: o leitor procura sozinho os blocos da página (títulos, colunas); sem isso ele lê tudo como um bloco só e pode pular títulos grandes
+    if (layout) await Promise.race([worker.setParameters({ tessedit_pageseg_mode: "3" as never }), vigia]);
     const textos: Lido[] = [];
     for (let i = 0; i < total; i++) {
       atual = i + 1;
