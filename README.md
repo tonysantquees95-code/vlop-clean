@@ -1,5 +1,10 @@
 # Vlop Clean Universal Tools (Vetorial Tech)
 
+[![GitHub stars](https://img.shields.io/github/stars/tonysantquees95-code/vlop-clean?style=social)](https://github.com/tonysantquees95-code/vlop-clean/stargazers)
+
+⭐ **Curtiu? Deixe uma estrela neste repositório — ajuda muito a Vetorial Tech!**
+
+
 Otimizador de hardware e organizador de arquivos do ecossistema Vetorial Tech.
 
 - `core/`: motor em Rust (diagnóstico, limpeza segura, organizador, regras e API JSON).
