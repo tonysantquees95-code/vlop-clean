@@ -1,0 +1,64 @@
+/* Visual comum das caixas da suíte. Cada app liga as variáveis às cores do próprio tema:
+   :root { --vk-fundo: ...; --vk-painel: ...; --vk-texto: ...; --vk-suave: ...; --vk-borda: ...; --vk-destaque: ...; --vk-sobre-destaque: ...; }
+   Nada aqui usa o cinza padrão do sistema. */
+:root {
+  --vk-fundo: #08080f;
+  --vk-painel: #14141f;
+  --vk-texto: #f4f4fb;
+  --vk-suave: #b9b9d0;
+  --vk-borda: rgba(255, 255, 255, 0.15);
+  --vk-destaque: #8b5cf6;
+  --vk-sobre-destaque: #ffffff;
+  --vk-ok: #34d399;
+  --vk-novo: var(--vk-destaque);
+  --vk-melhoria: #ec6fd6;
+  --vk-correcao: var(--vk-ok);
+  --vk-raio: 22px;
+  --vk-fonte: inherit;
+}
+.vk-veu {
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center;
+  /* respeita a barra de notificações e a de navegação (Android com barras fixas) */
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.vk-caixa {
+  display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 440px;
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: 20px; border-radius: var(--vk-raio); border: 1px solid var(--vk-borda);
+  background: var(--vk-painel); color: var(--vk-texto); font-family: var(--vk-fonte);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); box-sizing: border-box;
+}
+.vk-caixa h2 { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.25; }
+.vk-suave { color: var(--vk-suave); font-size: 13px; margin: 0; }
+.vk-rolagem { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.vk-item { border: 1px solid var(--vk-borda); border-radius: 14px; padding: 12px; }
+.vk-item b { font-size: 15px; }
+.vk-item p { margin: 6px 0 0; color: var(--vk-suave); font-size: 14px; line-height: 1.45; }
+.vk-selo { display: inline-block; margin-right: 8px; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+.vk-selo-novo { background: color-mix(in srgb, var(--vk-novo) 18%, transparent); color: var(--vk-novo); }
+.vk-selo-melhoria { background: color-mix(in srgb, var(--vk-melhoria) 18%, transparent); color: var(--vk-melhoria); }
+.vk-selo-correcao { background: color-mix(in srgb, var(--vk-correcao) 18%, transparent); color: var(--vk-correcao); }
+.vk-botao {
+  min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid var(--vk-borda);
+  background: transparent; color: var(--vk-texto); font: inherit; font-weight: 700; font-size: 15px; cursor: pointer;
+}
+.vk-botao-primario { border-color: transparent; background: var(--vk-destaque); color: var(--vk-sobre-destaque); }
+.vk-botao:focus-visible, .vk-opcao:focus-visible { outline: 3px solid color-mix(in srgb, var(--vk-destaque) 60%, transparent); outline-offset: 2px; }
+.vk-linha { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+.vk-linha .vk-botao { flex: 1 1 140px; }
+.vk-barra { height: 8px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--vk-texto) 12%, transparent); }
+.vk-barra > i { display: block; height: 100%; border-radius: 999px; background: var(--vk-destaque); transition: width .3s; }
+.vk-barra[data-indefinida] > i { width: 33%; animation: vk-vai 1.2s ease-in-out infinite; }
+@keyframes vk-vai { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+.vk-passos { display: flex; gap: 6px; }
+.vk-passos span { flex: 1; height: 5px; border-radius: 99px; background: color-mix(in srgb, var(--vk-texto) 15%, transparent); }
+.vk-passos span[data-feito] { background: var(--vk-destaque); }
+/* Opções de escolha: a selecionada fica clara (borda, fundo e ✓) e há espaço entre elas. */
+.vk-opcoes { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.vk-opcao { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--vk-borda); background: transparent; color: var(--vk-texto); font: inherit; cursor: pointer; text-align: left; }
+.vk-opcao[aria-checked="true"] { border: 2px solid var(--vk-destaque); background: color-mix(in srgb, var(--vk-destaque) 14%, transparent); font-weight: 700; }
+.vk-opcao .vk-marca { visibility: hidden; color: var(--vk-destaque); }
+.vk-opcao[aria-checked="true"] .vk-marca { visibility: visible; }
+.vk-instalar { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--vk-destaque); background: transparent; color: var(--vk-destaque); font: inherit; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .vk-barra > i { transition: none; animation: none; } }
