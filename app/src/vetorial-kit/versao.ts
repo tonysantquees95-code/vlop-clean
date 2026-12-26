@@ -34,51 +34,71 @@ export const precisaConferir = (ultimo: number, agora: number, horas = 6): boole
 
 const ARQUIVO_PADRAO = /\.(apk|exe|deb|msi|appimage)$/i;
 
+/** Únicos endereços assinados que o GitHub usa para entregar arquivo de release. */
+export const HOSTS_ASSINADOS = ["objects.githubusercontent.com", "release-assets.githubusercontent.com"];
+
+const decodificar = (x: string): string => {
+  try {
+    return decodeURIComponent(x);
+  } catch {
+    return x;
+  }
+};
+
 /**
- * Valida o que veio do servidor antes de usar. Só aceita
+ * O endereço é de confiança? Só aceita
  * https://github.com/tonysantquees95-code/<repo aceito>/releases/download/<tag>/<arquivo aceito>
- * (ou o endereço assinado, quando permitido), sempre com SHA-256. Sem SHA-256, recusa.
+ * ou, quando permitido, o endereço assinado do GitHub (objects/release-assets.githubusercontent.com).
+ * No endereço assinado o nome do arquivo vem no parâmetro do download (response-content-disposition ou rscd);
+ * quando vem, precisa ser um arquivo aceito. Quem amarra o conteúdo é o SHA-256 obrigatório.
  */
+export function enderecoAceito(url: unknown, regras: RegrasVersao): boolean {
+  if (typeof url !== "string" || !url.trim()) return false;
+  let u: URL;
+  try {
+    u = new URL(url.trim());
+  } catch {
+    return false;
+  }
+  if (u.protocol !== "https:" || u.username || u.password || u.port) return false;
+  const partes = u.pathname.split("/").filter(Boolean).map(decodificar);
+  const ultimo = partes[partes.length - 1] ?? "";
+  const aceito = (arquivo: string) =>
+    regras.arquivos
+      ? regras.arquivos.some((a) => a.toLowerCase() === arquivo.toLowerCase())
+      : (regras.soApk ? /\.apk$/i : ARQUIVO_PADRAO).test(arquivo);
+  const host = u.hostname.toLowerCase();
+  if (regras.enderecoAssinado && HOSTS_ASSINADOS.includes(host)) {
+    if (u.hash) return false;
+    const nome = /filename\*?=(?:UTF-8'')?"?([^";&]+)/i.exec(decodificar(u.search.replace(/\+/g, "%20")))?.[1]?.trim();
+    if (nome) return aceito(nome);
+    return ultimo.includes(".") ? aceito(ultimo) : true;
+  }
+  const [dono, repo, releases, download, tag] = partes;
+  const repos = regras.repos.map((r) => r.toLowerCase());
+  if (host !== "github.com" || u.search || u.hash || partes.length !== 6) return false;
+  if (dono !== DONO || !repos.includes((repo ?? "").toLowerCase())) return false;
+  if (releases !== "releases" || download !== "download" || !tag) return false;
+  return aceito(ultimo);
+}
+
+/** SHA-256 em hexadecimal (64 letras). Sem isso, nada instala. */
+export const shaValido = (sha: unknown): boolean => typeof sha === "string" && /^[0-9a-f]{64}$/i.test(sha.trim());
+
+/** Valida o que veio do servidor antes de usar. Sem SHA-256, recusa. */
 export function validarVersao(v: unknown, regras: RegrasVersao): InfoVersao | null {
   if (!v || typeof v !== "object") return null;
   const o = v as Record<string, unknown>;
   if (typeof o.numero !== "number" || !Number.isInteger(o.numero) || o.numero <= 0) return null;
-  if (typeof o.url !== "string" || typeof o.sha256 !== "string" || !/^[0-9a-f]{64}$/i.test(o.sha256)) return null;
-  let u: URL;
-  try {
-    u = new URL(o.url);
-  } catch {
-    return null;
-  }
-  if (u.protocol !== "https:" || u.username || u.password || u.port) return null;
-  const partes = u.pathname.split("/").filter(Boolean).map((x) => {
-    try {
-      return decodeURIComponent(x);
-    } catch {
-      return x;
-    }
-  });
-  const arquivo = partes[partes.length - 1] ?? "";
-  const arquivoOk = regras.arquivos
-    ? regras.arquivos.some((a) => a.toLowerCase() === arquivo.toLowerCase())
-    : (regras.soApk ? /\.apk$/i : ARQUIVO_PADRAO).test(arquivo);
-  const host = u.hostname.toLowerCase();
-  if (!arquivoOk) return null;
-  const assinado = !!regras.enderecoAssinado && host.endsWith(".githubusercontent.com");
-  if (!assinado) {
-    const [dono, repo, releases, download, tag] = partes;
-    const repos = regras.repos.map((r) => r.toLowerCase());
-    if (host !== "github.com" || u.search || u.hash || partes.length !== 6) return null;
-    if (dono !== DONO || !repos.includes((repo ?? "").toLowerCase())) return null;
-    if (releases !== "releases" || download !== "download" || !tag) return null;
-  }
+  if (typeof o.url !== "string" || typeof o.sha256 !== "string" || !shaValido(o.sha256)) return null;
+  if (!enderecoAceito(o.url, regras)) return null;
   return {
     numero: o.numero,
     tag: String(o.tag ?? ""),
     notas: String(o.notas ?? "").slice(0, 600),
     tamanho: Math.max(0, Number(o.tamanho) || 0),
-    sha256: o.sha256.toLowerCase(),
-    url: o.url,
+    sha256: o.sha256.trim().toLowerCase(),
+    url: o.url.trim(),
   };
 }
 
