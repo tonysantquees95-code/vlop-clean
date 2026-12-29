@@ -66,7 +66,8 @@ export interface AnaliseDisco { letra: string; tipo: string; fragmentado_pct: nu
 export interface ResultadoDisco { letra: string; acao: string; resumo: string }
 export interface EstadoRam { total: number; disponivel: number; percentual: number; maiores: { pid: number; nome: string; memoria: number }[] }
 export interface AlvoDeLimpeza { id: string; rotulo: string; pasta: string }
-export interface PlanoDeLimpeza { total_bytes: number; arquivos: number; por_alvo: [string, number][] }
+export interface ItemLimpeza { caminho: string; bytes: number; alvo: string }
+export interface PlanoDeLimpeza { total_bytes: number; arquivos: number; por_alvo: [string, number][]; itens: ItemLimpeza[] }
 export interface InicioPeloMenu { modo: "escolher" | "aqui" | "abrir"; arquivo: string }
 
 /** Documento que o leitor vai abrir. `caminho` é um arquivo que o app consegue ler (no Android, de fora vem como cópia temporária). */

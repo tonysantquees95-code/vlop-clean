@@ -7,6 +7,7 @@ import type { Armazenamento, DocumentoAberto, ItemDePasta, Movimento, PastaConhe
 import { ehImagem, leitorAbre } from "../leitor/formatos";
 import { Miniatura } from "../leitor/Miniatura";
 import { Aviso, Botao, Cartao } from "../ui";
+import { useT } from "../i18n";
 import { Icone, type NomeIcone } from "../icones";
 import { registrarVoltar } from "../voltar";
 
@@ -30,6 +31,7 @@ const nomeDe = (c: string) => nomeDoArquivo(c.replace(/[\\/]+$/, "")) || c;
 /** Gerenciador de arquivos: armazenamentos, favoritos, coleções (recentes, fotos, música…), pastas e busca. */
 export function Explorar({ abrirEm = null, abrirColecao = null, aoAbrirDocumento }: { abrirEm?: string | null; abrirColecao?: string | null; aoAbrirDocumento?: (d: DocumentoAberto) => void }) {
   const motor = useMotor();
+  const t = useT();
   const [vista, setVista] = useState<Vista>({ tipo: "inicio" });
   useEffect(() => { if (abrirEm) { setBusca(""); setVista({ tipo: "pasta", caminho: abrirEm }); } }, [abrirEm]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { // atalho do Painel: vai direto para Recentes, Fotos, Documentos…
@@ -251,6 +253,17 @@ export function Explorar({ abrirEm = null, abrirColecao = null, aoAbrirDocumento
       )}
       {perguntando && (
         <div role="alertdialog" aria-label="Como excluir" className="space-y-3 rounded-2xl border border-erro/40 bg-erro/10 p-4">
+          <div>
+            <p className="mb-1 text-xs font-semibold">{t("Estes são os itens marcados:")}</p>
+            <ul className="max-h-48 space-y-1 overflow-auto text-xs">
+              {escolhidos().map((i) => (
+                <li key={i.caminho} className="flex items-baseline gap-2">
+                  <span className="min-w-0 flex-1 break-all">{i.caminho}</span>
+                  {!i.pasta && <span className="num flex-none text-suave">{bytes(i.bytes)}</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
           {perguntando === "escolher" ? (
             <>
               <p className="text-sm">O que fazer com {marcados.size} {marcados.size === 1 ? "item" : "itens"}?</p>

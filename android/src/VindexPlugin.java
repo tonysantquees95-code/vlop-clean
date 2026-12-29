@@ -600,7 +600,7 @@ public class VindexPlugin extends Plugin {
                 boolean sim = !exec || a.optBoolean("simulacao", false);
                 JSONArray ids = a.optJSONArray("alvos");
                 long apagados = 0, total = 0;
-                JSONArray porAlvo = new JSONArray(), falhas = new JSONArray();
+                JSONArray porAlvo = new JSONArray(), falhas = new JSONArray(), itens = new JSONArray();
                 for (String[] t : alvosDeLimpeza()) {
                     if (ids != null && ids.length() > 0 && !contemId(ids, t[0])) continue;
                     List<File> pastas = new ArrayList<>();
@@ -611,8 +611,10 @@ public class VindexPlugin extends Plugin {
                     porAlvo.put(new JSONArray().put(t[0]).put(r.getLong("liberado_bytes")));
                     JSONArray f = r.getJSONArray("falhas");
                     for (int i = 0; i < f.length(); i++) falhas.put(f.getString(i));
+                    JSONArray it = r.optJSONArray("itens");
+                    if (it != null) for (int i = 0; i < it.length(); i++) itens.put(it.getJSONObject(i).put("alvo", t[0]));
                 }
-                if (!exec) return new JSONObject().put("total_bytes", total).put("arquivos", apagados).put("por_alvo", porAlvo);
+                if (!exec) return new JSONObject().put("total_bytes", total).put("arquivos", apagados).put("por_alvo", porAlvo).put("itens", itens);
                 return new JSONObject().put("apagados", apagados).put("liberado_bytes", total).put("falhas", falhas).put("simulacao", sim);
             }
             case "otimizar_memoria":

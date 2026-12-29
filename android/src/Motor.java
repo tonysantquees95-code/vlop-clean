@@ -480,16 +480,20 @@ public final class Motor {
     public static JSONObject limparPastas(List<File> pastas, long idadeMinHoras, long agoraMs, boolean simulacao) throws JSONException {
         long apagados = 0, bytes = 0;
         JSONArray falhas = new JSONArray();
+        JSONArray itens = new JSONArray();
         for (File raiz : pastas) {
             List<File> arquivos = new ArrayList<>();
             coletar(raiz, arquivos);
             for (File f : arquivos) {
                 if (agoraMs - f.lastModified() < idadeMinHoras * 3_600_000L) continue;
                 long t = f.length();
-                if (simulacao || f.delete()) { apagados++; bytes += t; } else falhas.put(f.getPath() + ": em uso");
+                if (simulacao || f.delete()) {
+                    apagados++; bytes += t;
+                    itens.put(new JSONObject().put("caminho", f.getPath()).put("bytes", t));
+                } else falhas.put(f.getPath() + ": em uso");
             }
         }
-        return new JSONObject().put("apagados", apagados).put("liberado_bytes", bytes).put("falhas", falhas).put("simulacao", simulacao);
+        return new JSONObject().put("apagados", apagados).put("liberado_bytes", bytes).put("falhas", falhas).put("simulacao", simulacao).put("itens", itens);
     }
 
     private static void coletar(File pasta, List<File> saida) {

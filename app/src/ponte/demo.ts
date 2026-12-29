@@ -54,7 +54,7 @@ export function motorDemo(): Motor {
     duplicados: async () => [], gigantes: async () => [],
     organizarCategorias: async () => vazio, aplicarRegras: async () => vazio, duplicadoParaQuarentena: async () => vazio, desfazer: async () => vazio,
     alvosDeLimpeza: async () => [{ id: "temp_usuario", rotulo: "Temporários do usuário", pasta: "" }, { id: "cache_chrome", rotulo: "Cache do Chrome", pasta: "" }],
-    planejarLimpeza: async () => ({ total_bytes: 1.4e9, arquivos: 3200, por_alvo: [["temp_usuario", 9e8], ["cache_chrome", 5e8]] }),
+    planejarLimpeza: async () => ({ total_bytes: 1.4e9, arquivos: 3, por_alvo: [["temp_usuario", 9e8], ["cache_chrome", 5e8]], itens: [{ caminho: "C:\\Users\\voce\\AppData\\Local\\Temp\\instalador-antigo.tmp", bytes: 6e8, alvo: "temp_usuario" }, { caminho: "C:\\Users\\voce\\AppData\\Local\\Temp\\cache-video.tmp", bytes: 3e8, alvo: "temp_usuario" }, { caminho: "C:\\Users\\voce\\AppData\\Local\\Google\\Chrome\\User Data\\Default\\Cache\\f_000123", bytes: 5e8, alvo: "cache_chrome" }] }),
     executarLimpeza: async () => ({ apagados: 0, liberado_bytes: 0, falhas: [], simulacao: true }),
     otimizarMemoria: async () => ({ suportado: false, processos_ajustados: 0, liberado_bytes: 0, nota: "Demonstração." }),
     pastasConhecidas: async () => [], escolherArquivo: async () => null,

@@ -25,4 +25,7 @@ test("frases com número ou nome no meio também traduzem", () => {
   assert.equal(traduzir("en", "Página 3 de 10"), "Page 3 of 10");
   assert.equal(traduzir("en", "O disco C: está ficando cheio."), "Disk C: is getting full.");
   assert.equal(traduzir("en", "Trabalhando… 2 de 5"), "Working… 2 of 5");
+  assert.equal(traduzir("en", "Prévia: nada foi apagado ainda"), "Preview: nothing has been deleted yet");
+  assert.equal(traduzir("en", "Ver arquivos que serão apagados (42)"), "See files that will be deleted (42)");
+  assert.equal(traduzir("en", "Mostrar mais (restam 7)"), "Show more (7 left)");
 });
