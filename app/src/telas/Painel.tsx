@@ -6,6 +6,7 @@ import type { Diagnostico } from "../ponte";
 import { avaliar, dicaDeTemperatura, tomDoNivel } from "../temperatura";
 import { CartaoChipset } from "./CartaoChipset";
 import { Aviso, AnelDeSaude, Barra, Botao, Cartao, Grafico, Velocimetro } from "../ui";
+import { useT } from "../i18n";
 
 /** Valores já suavizados (média móvel) que alimentam a nota. */
 export type Suaves = { cpu: number; ram: number; temp: number | null };
@@ -44,6 +45,7 @@ const Ficha = ({ rotulo, valor, detalhe }: { rotulo: string; valor: string; deta
 
 /** Acesso rápido: um toque leva direto para os arquivos mais usados (a aba Arquivos abre já no lugar escolhido). */
 function AcessoRapido({ abrir }: { abrir: (o: { colecao?: string; pasta?: string }) => void }) {
+  const t = useT();
   const motor = useMotor();
   const [downloads, setDownloads] = useState<string | null>(null);
   useEffect(() => { void motor.pastasConhecidas().then((l) => setDownloads(l.find((f) => /download/i.test(f.id) || /[\\/]downloads?$/i.test(f.caminho))?.caminho ?? null)).catch(() => undefined); }, [motor]);
@@ -56,15 +58,16 @@ function AcessoRapido({ abrir }: { abrir: (o: { colecao?: string; pasta?: string
     { rotulo: "Todos os arquivos", icone: "arquivos", fazer: () => abrir({}) }
   ];
   return (
-    <Cartao titulo="Acesso rápido aos arquivos">
+    <Cartao titulo={t("Acesso rápido aos arquivos")}>
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">{itens.map((i) => (
-        <li key={i.rotulo}><button className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-borda bg-white/5 px-3 py-3 text-left text-sm hover:bg-white/10" onClick={i.fazer}><span className="text-neon"><Icone nome={i.icone} tam={20} /></span>{i.rotulo}</button></li>
+        <li key={i.rotulo}><button className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-borda bg-white/5 px-3 py-3 text-left text-sm hover:bg-white/10" onClick={i.fazer}><span className="text-neon"><Icone nome={i.icone} tam={20} /></span>{t(i.rotulo)}</button></li>
       ))}</ul>
     </Cartao>
   );
 }
 
 export function Painel({ ir, abrirArquivos }: { ir: (aba: string) => void; abrirArquivos?: (o: { colecao?: string; pasta?: string }) => void }) {
+  const t = useT();
   const motor = useMotor();
   const [d, setD] = useState<Diagnostico | null>(null);
   const [erro, setErro] = useState("");
@@ -113,7 +116,7 @@ export function Painel({ ir, abrirArquivos }: { ir: (aba: string) => void; abrir
     return () => { vivo.current = false; clearInterval(t); };
   }, [ler]);
 
-  if (!d) return <div className="py-16 text-center text-suave">{erro || "Lendo o seu aparelho…"}</div>;
+  if (!d) return <div className="py-16 text-center text-suave">{erro || t("Lendo o seu aparelho…")}</div>;
   const disco = d.discos[0];
   const saude = notaDeSaude(d, suave?.s);
   const nota = Math.round(suave?.nota ?? saude.nota);
@@ -124,12 +127,12 @@ export function Painel({ ir, abrirArquivos }: { ir: (aba: string) => void; abrir
     <div className="space-y-4">
       {erro && <Aviso tom="erro">{erro}</Aviso>}
       <Cartao className="text-center">
-        <p className="text-sm text-suave">{d.maquina || "Este aparelho"} · {d.sistema} · ligado há {tempoLigado(d.ligado_ha_s)}</p>
-        <div className="mt-3"><AnelDeSaude valor={nota} rotulo="saúde" /></div>
-        <div className="mx-auto mt-2 min-h-14 max-w-full text-center text-sm leading-[1.375rem] text-suave">{saude.dicas.length ? saude.dicas.slice(0, 2).map((t) => <div key={t}>{t}</div>) : <><div>Tudo certo por aqui.</div><div>Que tal liberar mais espaço?</div></>}</div>
+        <p className="text-sm text-suave">{t(d.maquina || "Este aparelho")} · {t(d.sistema)} · {t("ligado há")} {tempoLigado(d.ligado_ha_s)}</p>
+        <div className="mt-3"><AnelDeSaude valor={nota} rotulo={t("saúde")} /></div>
+        <div className="mx-auto mt-2 min-h-14 max-w-full text-center text-sm leading-[1.375rem] text-suave">{saude.dicas.length ? saude.dicas.slice(0, 2).map((dica) => <div key={dica}>{t(dica)}</div>) : <><div>{t("Tudo certo por aqui.")}</div><div>{t("Que tal liberar mais espaço?")}</div></>}</div>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
-          <Botao variante="primario" className="brilho !min-h-12 px-6" onClick={() => ir("otimizar")}><Icone nome="otimizar" tam={18} />Otimizar…</Botao>
-          <Botao className="!min-h-12" onClick={() => ir("seguranca")}><Icone nome="seguranca" tam={18} />Segurança</Botao>
+          <Botao variante="primario" className="brilho !min-h-12 px-6" onClick={() => ir("otimizar")}><Icone nome="otimizar" tam={18} />{t("Otimizar…")}</Botao>
+          <Botao className="!min-h-12" onClick={() => ir("seguranca")}><Icone nome="seguranca" tam={18} />{t("Segurança")}</Botao>
         </div>
       </Cartao>
 
@@ -138,38 +141,38 @@ export function Painel({ ir, abrirArquivos }: { ir: (aba: string) => void; abrir
       <CartaoChipset d={d} historico={hist.cpu} />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Cartao><Velocimetro valor={sv?.cpu ?? d.cpu_uso} rotulo={d.cpu_estimado ? "CPU (estimada)" : "CPU"} detalhe={`${d.cpu_nucleos} núcleos`} /></Cartao>
-        <Cartao><Velocimetro valor={sv?.ram ?? d.memoria.percentual} rotulo="RAM" detalhe={`${bytes(d.memoria.usada)} de ${bytes(d.memoria.total)}${d.swap_total ? ` · +${bytes(d.swap_total)} virtual` : ""}`} /></Cartao>
-        <Cartao>{disco ? <Velocimetro valor={disco.percentual_usado} rotulo={`Disco ${disco.ponto}`} detalhe={`${disco.tipo} · ${bytes(disco.livre)} livres`} /> : <p className="py-10 text-center text-sm text-suave">Sem disco lido.</p>}</Cartao>
+        <Cartao><Velocimetro valor={sv?.cpu ?? d.cpu_uso} rotulo={t(d.cpu_estimado ? "CPU (estimada)" : "CPU")} detalhe={t(`${d.cpu_nucleos} núcleos`)} /></Cartao>
+        <Cartao><Velocimetro valor={sv?.ram ?? d.memoria.percentual} rotulo="RAM" detalhe={`${bytes(d.memoria.usada)} ${t("de")} ${bytes(d.memoria.total)}${d.swap_total ? ` · +${bytes(d.swap_total)} virtual` : ""}`} /></Cartao>
+        <Cartao>{disco ? <Velocimetro valor={disco.percentual_usado} rotulo={t(`Disco ${disco.ponto}`)} detalhe={`${disco.tipo} · ${bytes(disco.livre)} ${t("livres")}`} /> : <p className="py-10 text-center text-sm text-suave">{t("Sem disco lido.")}</p>}</Cartao>
         <Cartao>
-          {d.temperatura_max != null ? <Velocimetro valor={termica.fracao} numero={termica.sensor?.celsius ?? d.temperatura_max} tom={tomDoNivel(termica.nivel)} rotulo="Temperatura" unidade="°C" detalhe={termica.detalhe} />
-            : swapPct != null ? <Velocimetro valor={swapPct} rotulo="Memória virtual" detalhe={`${bytes(d.swap_usado ?? 0)} de ${bytes(d.swap_total ?? 0)}`} />
-            : d.bateria ? <Velocimetro valor={d.bateria.nivel} rotulo="Bateria" detalhe={d.bateria.estado} />
-            : <p className="py-10 text-center text-sm text-suave">Sem mais sensores neste aparelho.</p>}
+          {d.temperatura_max != null ? <Velocimetro valor={termica.fracao} numero={termica.sensor?.celsius ?? d.temperatura_max} tom={tomDoNivel(termica.nivel)} rotulo={t("Temperatura")} unidade="°C" detalhe={termica.detalhe} />
+            : swapPct != null ? <Velocimetro valor={swapPct} rotulo={t("Memória virtual")} detalhe={`${bytes(d.swap_usado ?? 0)} ${t("de")} ${bytes(d.swap_total ?? 0)}`} />
+            : d.bateria ? <Velocimetro valor={d.bateria.nivel} rotulo={t("Bateria")} detalhe={t(d.bateria.estado)} />
+            : <p className="py-10 text-center text-sm text-suave">{t("Sem mais sensores neste aparelho.")}</p>}
         </Cartao>
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Ficha rotulo="Ligado há" valor={tempoLigado(d.ligado_ha_s)} />
-        <Ficha rotulo="Processos" valor={String(d.processos_total ?? d.processos.length)} detalhe="em execução" />
-        <Ficha rotulo="Rede" valor={d.rede ? (d.rede.tipo ?? `↓ ${bytes(d.rede.recebido)}`) : "—"} detalhe={d.rede ? (veloc ? `↓ ${bytes(veloc.down)}/s · ↑ ${bytes(veloc.up)}/s` : `↓ ${bytes(d.rede.recebido)} · ↑ ${bytes(d.rede.enviado)}`) : undefined} />
-        <Ficha rotulo="Processador" valor={`${d.cpu_nucleos} núcleos`} detalhe={d.cpu_nome ? d.cpu_nome.replace(/\(R\)|\(TM\)/g, "").slice(0, 30) : undefined} />
+        <Ficha rotulo={t("Ligado há")} valor={tempoLigado(d.ligado_ha_s)} />
+        <Ficha rotulo={t("Processos")} valor={String(d.processos_total ?? d.processos.length)} detalhe={t("em execução")} />
+        <Ficha rotulo={t("Rede")} valor={d.rede ? (d.rede.tipo ?? `↓ ${bytes(d.rede.recebido)}`) : "—"} detalhe={d.rede ? (veloc ? `↓ ${bytes(veloc.down)}/s · ↑ ${bytes(veloc.up)}/s` : `↓ ${bytes(d.rede.recebido)} · ↑ ${bytes(d.rede.enviado)}`) : undefined} />
+        <Ficha rotulo={t("Processador")} valor={t(`${d.cpu_nucleos} núcleos`)} detalhe={d.cpu_nome ? d.cpu_nome.replace(/\(R\)|\(TM\)/g, "").slice(0, 30) : undefined} />
       </div>
 
-      <Cartao titulo="Consumo em tempo real"><Grafico series={[{ nome: "CPU", cor: "var(--color-neon)", valores: hist.cpu }, { nome: "RAM", cor: "var(--color-magenta)", valores: hist.ram }]} /></Cartao>
+      <Cartao titulo={t("Consumo em tempo real")}><Grafico series={[{ nome: "CPU", cor: "var(--color-neon)", valores: hist.cpu }, { nome: "RAM", cor: "var(--color-magenta)", valores: hist.ram }]} /></Cartao>
 
       <div className="grid gap-3 md:grid-cols-2">
-        <Cartao titulo={d.processos.some((x) => x.tempo_uso_s != null) ? "Apps mais usados hoje" : "Quem mais consome"}>
+        <Cartao titulo={t(d.processos.some((x) => x.tempo_uso_s != null) ? "Apps mais usados hoje" : "Quem mais consome")}>
           <ul className="space-y-2">{d.processos.map((p) => (
-            <li key={p.pid} className="flex items-center justify-between gap-2 text-sm"><span className="min-w-0 truncate">{p.nome}</span><span className="num flex-none text-xs text-suave">{p.tempo_uso_s != null ? `${Math.max(1, Math.round(p.tempo_uso_s / 60))} min hoje` : `${p.cpu.toFixed(0)}% CPU · ${bytes(p.memoria)}`}</span></li>
+            <li key={p.pid} className="flex items-center justify-between gap-2 text-sm"><span className="min-w-0 truncate">{p.nome}</span><span className="num flex-none text-xs text-suave">{p.tempo_uso_s != null ? t(`${Math.max(1, Math.round(p.tempo_uso_s / 60))} min hoje`) : `${p.cpu.toFixed(0)}% CPU · ${bytes(p.memoria)}`}</span></li>
           ))}</ul>
         </Cartao>
-        <Cartao titulo="Armazenamento e bateria">
+        <Cartao titulo={t("Armazenamento e bateria")}>
           <ul className="space-y-3">
             {d.discos.map((x) => (
-              <li key={x.ponto}><div className="mb-1 flex justify-between text-sm"><span>{x.ponto} · {x.tipo}</span><span className="num text-xs text-suave">{bytes(x.total - x.livre)} / {bytes(x.total)} · saúde {x.saude}</span></div><Barra valor={x.percentual_usado} rotulo={`Uso de ${x.ponto}`} /></li>
+              <li key={x.ponto}><div className="mb-1 flex justify-between text-sm"><span>{x.ponto} · {x.tipo}</span><span className="num text-xs text-suave">{bytes(x.total - x.livre)} / {bytes(x.total)} · {t("saúde")} {x.saude}</span></div><Barra valor={x.percentual_usado} rotulo={t(`Uso de ${x.ponto}`)} /></li>
             ))}
-            {d.bateria && <li><div className="mb-1 flex justify-between text-sm"><span>Bateria · {d.bateria.estado}</span><span className="num text-xs text-suave">saúde {Math.round(d.bateria.saude)}%</span></div><Barra valor={100 - d.bateria.nivel} rotulo="Bateria usada" /><div className="num mt-1 text-xs text-suave">{Math.round(d.bateria.nivel)}% de carga</div></li>}
+            {d.bateria && <li><div className="mb-1 flex justify-between text-sm"><span>{t("Bateria")} · {t(d.bateria.estado)}</span><span className="num text-xs text-suave">{t(`saúde ${Math.round(d.bateria.saude)}%`)}</span></div><Barra valor={100 - d.bateria.nivel} rotulo={t("Bateria usada")} /><div className="num mt-1 text-xs text-suave">{t(`${Math.round(d.bateria.nivel)}% de carga`)}</div></li>}
           </ul>
         </Cartao>
       </div>

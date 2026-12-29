@@ -44,6 +44,7 @@ import { BarraSuite, useRecolhida } from "./BarraSuite";
 import { Widgets } from "./telas/Widgets";
 import { PdfTela } from "./telas/Pdf";
 import { PerguntaPrincipal } from "./telas/Principal";
+import { useT } from "./i18n";
 
 const ABAS: readonly { id: string; rotulo: string; icone: NomeIcone }[] = [
   { id: "painel", rotulo: "Painel", icone: "painel" },
@@ -70,6 +71,7 @@ function useBarrasDoTema() {
 }
 
 export function App() {
+  const t = useT();
   const motor = useMotor();
   useBarrasDoTema();
   const demo = motor.plataforma === "demonstracao";
@@ -155,12 +157,12 @@ export function App() {
 
   /** Atualiza o próprio Vlop Clean: no Android baixa o APK e abre a instalação; no Windows abre o download do instalador. */
   const atualizar = useCallback(async (v: InfoVersao) => {
-    setAvisoAtualizacao(motor.recursos.atualizaSozinho ? "Baixando a versão nova…" : "");
+    setAvisoAtualizacao(motor.recursos.atualizaSozinho ? t("Baixando a versão nova…") : "");
     try {
-      if (motor.recursos.atualizaSozinho) { await motor.instalarAtualizacao(v.url, v.sha256); setAvisoAtualizacao(motor.plataforma === "android" ? "Pronto: toque em Instalar na tela do Android que abriu." : "Baixando a versão nova: o Vlop Clean vai fechar, atualizar e abrir de novo sozinho."); }
+      if (motor.recursos.atualizaSozinho) { await motor.instalarAtualizacao(v.url, v.sha256); setAvisoAtualizacao(motor.plataforma === "android" ? t("Pronto: toque em Instalar na tela do Android que abriu.") : t("Baixando a versão nova: o Vlop Clean vai fechar, atualizar e abrir de novo sozinho.")); }
       else await motor.abrirLink(`${SERVIDOR}/atualizacao?app=${appDoVindexial(motor.plataforma, motor.sistema)}&baixar=1`);
-    } catch (e) { setAvisoAtualizacao(e instanceof Error ? e.message : typeof e === "string" ? e : "Não consegui atualizar agora."); }
-  }, [motor]);
+    } catch (e) { setAvisoAtualizacao(e instanceof Error ? e.message : typeof e === "string" ? e : t("Não consegui atualizar agora.")); }
+  }, [motor, t]);
 
   // Procura versão nova ao abrir e a cada 6 horas; com "Atualizar sozinho" ligado já baixa e abre a instalação.
   useEffect(() => {
@@ -303,7 +305,7 @@ export function App() {
     seguranca: <Seguranca />,
     cofre: <Cofre sessao={sessao} />,
     ajustes: <AjustesTela aoAtualizar={async (v) => { setNova(v); setBaixarAgora(v.numero); }} nova={nova} />,
-    conta: sessao ? <MinhaConta sessao={sessao} aoAtualizar={definir} aoSair={() => { void sair(sessao.token); definir(null); }} /> : <Aviso>Modo demonstração: entre no app para ver sua conta.</Aviso>
+    conta: sessao ? <MinhaConta sessao={sessao} aoAtualizar={definir} aoSair={() => { void sair(sessao.token); definir(null); }} /> : <Aviso>{t("Modo demonstração: entre no app para ver sua conta.")}</Aviso>
   };
   const abas = ABAS.filter((a) => (a.id !== "descompactar" || motor.recursos.extrair) && (a.id !== "apps" || motor.recursos.desinstalar) && (a.id !== "desempenho" || motor.recursos.desempenho || !!motor.aparelho) && (a.id !== "widgets" || !!motor.widgets || !!motor.painel));
   const ir2 = (id: string) => { setAba(id as IdAba); setMenu(false); };
@@ -311,10 +313,10 @@ export function App() {
   const aoSoltar = (e: TouchEvent) => { const t = e.changedTouches[0]; const i = inicioToque.current; inicioToque.current = null; if (t && i != null && t.clientX - i > 60) setMenu(true); };
   const doMenu = {
     nome: "Vlop Clean", sub: "Universal Tools", aba, logo: <LogoVivo tam={42} />,
-    itens: abas.map((a) => ({ id: a.id, rotulo: a.rotulo, icone: <Icone nome={a.icone} tam={19} /> })),
+    itens: abas.map((a) => ({ id: a.id, rotulo: t(a.rotulo), icone: <Icone nome={a.icone} tam={19} /> })),
     grupos: [["Meu aparelho", ["painel", "otimizar", "desempenho", "widgets"]], ["Arquivos", ["arquivos", "pdf", "regras", "descompactar", "apps"]], ["Proteção e conta", ["seguranca", "cofre", "ajustes", "conta"]]] as const,
-    atalhos: ([["otimizar", "Otimizar"], ["arquivos", "Arquivos"], ["pdf", "PDF"], ["seguranca", "Segurança"]] as const).flatMap(([id, rotulo]) => abas.filter((a) => a.id === id).map((a) => ({ rotulo, icone: <Icone nome={a.icone} tam={20} />, fazer: () => ir2(a.id) }))),
-    rodape: BUILD ? `Versão 1.${BUILD}` : "Versão de desenvolvimento"
+    atalhos: ([["otimizar", "Otimizar"], ["arquivos", "Arquivos"], ["pdf", "PDF"], ["seguranca", "Segurança"]] as const).flatMap(([id, rotulo]) => abas.filter((a) => a.id === id).map((a) => ({ rotulo: t(rotulo), icone: <Icone nome={a.icone} tam={20} />, fazer: () => ir2(a.id) }))),
+    rodape: BUILD ? `${t("Versão")} 1.${BUILD}` : t("Versão de desenvolvimento")
   };
   return (
     <div onTouchStart={aoTocar} onTouchEnd={aoSoltar} className="casca mx-auto flex min-h-dvh max-w-7xl">
@@ -330,28 +332,28 @@ export function App() {
         <div className="flex min-w-0 items-center gap-3 sm:hidden">
           <div className="flex flex-none flex-col items-center gap-1">
             <LogoVivo tam={48} />
-            <button onClick={() => setMenu(true)} aria-label="Abrir menu" aria-haspopup="dialog" className="menu-vidro grid h-10 w-12 place-items-center rounded-xl text-texto"><Icone nome="menu" /></button>
+            <button onClick={() => setMenu(true)} aria-label={t("Abrir menu")} aria-haspopup="dialog" className="menu-vidro grid h-10 w-12 place-items-center rounded-xl text-texto"><Icone nome="menu" /></button>
           </div>
           <div className="min-w-0"><div className="text-lg font-semibold leading-tight tracking-wide">Vlop Clean</div><div className="text-[11px] text-suave">Universal Tools</div></div>
         </div>
-        {sessao ? <button onClick={() => setAba("conta")} aria-label="Minha conta" className="grid size-10 flex-none place-items-center rounded-full bg-neon/15 text-sm font-semibold text-neon">{(sessao.nome || sessao.email || "V").trim().charAt(0).toUpperCase()}</button> : <span />}
+        {sessao ? <button onClick={() => setAba("conta")} aria-label={t("Minha conta")} className="grid size-10 flex-none place-items-center rounded-full bg-neon/15 text-sm font-semibold text-neon">{(sessao.nome || sessao.email || "V").trim().charAt(0).toUpperCase()}</button> : <span />}
       </header>
-      {demo && <div className="mb-3"><Aviso>Modo demonstração: os números são de exemplo. Instale o Vlop Clean no Windows ou no Android para ler o seu aparelho de verdade.</Aviso></div>}
-      {sessao && !liberado && <div className="mb-3"><Aviso tom="erro">{sessao.licenca.acesso ? "O seu plano não inclui o Vlop Clean. Na aba Conta você escolhe o pacote Mayvis AI + Vlop Clean (R$ 70) ou o Completo (R$ 100)." : "A licença do seu Vetorial ID não está ativa. Abra a aba Conta para renovar ou assinar."}</Aviso></div>}
-      {sessao && liberado && sessao.licenca.renovar && <div className="mb-3"><Aviso>Sua licença está perto de vencer. Renove pela Mayvis AI.</Aviso></div>}
+      {demo && <div className="mb-3"><Aviso>{t("Modo demonstração: os números são de exemplo. Instale o Vlop Clean no Windows ou no Android para ler o seu aparelho de verdade.")}</Aviso></div>}
+      {sessao && !liberado && <div className="mb-3"><Aviso tom="erro">{t(sessao.licenca.acesso ? "O seu plano não inclui o Vlop Clean. Na aba Conta você escolhe o pacote Mayvis AI + Vlop Clean (R$ 70) ou o Completo (R$ 100)." : "A licença do seu Vetorial ID não está ativa. Abra a aba Conta para renovar ou assinar.")}</Aviso></div>}
+      {sessao && liberado && sessao.licenca.renovar && <div className="mb-3"><Aviso>{t("Sua licença está perto de vencer. Renove pela Mayvis AI.")}</Aviso></div>}
       {ultimoPedido && <div className="mb-3"><Aviso tom="ok">{ultimoPedido}</Aviso></div>}
       {nova && <AtualizacaoAviso nova={nova} baixarSozinho={baixarAgora === nova.numero || (ajustes.autoAtualizar && (motor.plataforma !== "android" || instalarLiberado))} aoSemSuporte={() => void atualizar(nova)} />}
       {avisoAtualizacao && <div className="mb-3"><Aviso tom="ok">{avisoAtualizacao}</Aviso></div>}
       {alertaApps && <div className="mb-3"><Aviso>{alertaApps}</Aviso></div>}
       {arrumado.length > 0 && (
         <div className="mb-3"><Aviso tom="ok">O Vlop Clean organizou {arrumado.length} arquivo(s) sozinho.
-          <button className="ml-2 underline" onClick={() => { void motor.desfazer(arrumado).then(() => setArrumado([])); }}>Desfazer</button>
-          <button className="ml-3 opacity-70 underline" onClick={() => setArrumado([])}>Ok</button></Aviso></div>
+          <button className="ml-2 underline" onClick={() => { void motor.desfazer(arrumado).then(() => setArrumado([])); }}>{t("Desfazer")}</button>
+          <button className="ml-3 opacity-70 underline" onClick={() => setArrumado([])}>{t("Ok")}</button></Aviso></div>
       )}
       <main className="flex-1">{demo || liberado || aba === "conta" || aba === "ajustes" || aba === "cofre" ? telas[aba] : null}</main>
       </div>
 
-      {saindo && <div role="status" className="fixed inset-x-0 bottom-24 z-50 mx-auto w-max max-w-[90%] rounded-full border border-white/10 bg-black/80 px-4 py-2 text-sm text-texto backdrop-blur">Toque em voltar de novo para sair</div>}
+      {saindo && <div role="status" className="fixed inset-x-0 bottom-24 z-50 mx-auto w-max max-w-[90%] rounded-full border border-white/10 bg-black/80 px-4 py-2 text-sm text-texto backdrop-blur">{t("Toque em voltar de novo para sair")}</div>}
       {/* menu no celular: a mesma barra entra como gaveta */}
       <div className={`fixed inset-0 z-40 sm:hidden ${menu ? "" : "pointer-events-none invisible"}`} aria-hidden={!menu}>
         <div onClick={() => setMenu(false)} className={`absolute inset-0 bg-black/60 transition-opacity ${menu ? "opacity-100" : "opacity-0"}`} />

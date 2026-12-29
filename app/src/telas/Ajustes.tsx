@@ -12,6 +12,7 @@ import { FeedbackDoApp } from "./FeedbackDoApp";
 import { PerguntaPrincipal } from "./Principal";
 import { NOVIDADES, novasDesde } from "../novidades";
 import { ListaDePermissoes, usePermissoes } from "./Permissoes";
+import { SeletorDeIdioma, useT } from "../i18n";
 
 /** O visual de sempre do Vlop Clean, mostrado como a primeira opção entre os temas. */
 const ORIGINAL = { id: TEMA_ORIGINAL, nome: "Original", ideia: "O visual de sempre do Vlop Clean", fundo: "#000000", painel: "#0a0d14", destaque: "#22d3ee", secundaria: "#e879f9" };
@@ -25,6 +26,7 @@ const Chave = ({ ligado, aoMudar, rotulo, detalhe }: { ligado: boolean; aoMudar:
 
 /** Ajustes do Vlop Clean, no mesmo espírito dos da Mayvis AI: aparência, atualizações, permissões. */
 export function AjustesTela({ aoAtualizar, nova }: { aoAtualizar: (v: InfoVersao) => Promise<void>; nova: InfoVersao | null }) {
+  const t = useT();
   const motor = useMotor();
   const [a, definir] = useAjustes();
   const { lista, pedir } = usePermissoes();
@@ -41,140 +43,144 @@ export function AjustesTela({ aoAtualizar, nova }: { aoAtualizar: (v: InfoVersao
     setOcupado(true); setMsg(""); setErro("");
     try {
       const v = await procurarVersao(SERVIDOR, app);
-      if (!v) throw new Error("Resposta inesperada do servidor.");
-      if (haNovaVersao(BUILD, v.numero)) { setMsg(`Tem versão nova: 1.${v.numero}.`); await aoAtualizar(v); }
-      else setMsg(BUILD ? `Você está na versão mais recente (1.${BUILD}).` : "Versão de desenvolvimento: sem comparação.");
+      if (!v) throw new Error(t("Resposta inesperada do servidor."));
+      if (haNovaVersao(BUILD, v.numero)) { setMsg(`${t("Tem versão nova")}: 1.${v.numero}.`); await aoAtualizar(v); }
+      else setMsg(BUILD ? `${t("Você está na versão mais recente")} (1.${BUILD}).` : t("Versão de desenvolvimento: sem comparação."));
     } catch (e) { setErro(e instanceof Error ? e.message : String(e)); } finally { setOcupado(false); }
   }
 
   return (
     <div className="space-y-4">
-      <div role="tablist" aria-label="Ajustes" className="flex gap-2">
+      <div role="tablist" aria-label={t("Ajustes")} className="flex gap-2">
         {([["geral", "Geral"], ["personalizar", "Personalizar"]] as const).map(([id, r]) => (
-          <button key={id} role="tab" aria-selected={parte === id} onClick={() => trocar(id)} className={`min-h-10 rounded-full px-5 text-sm transition ${parte === id ? "bg-neon/15 text-neon" : "border border-borda text-suave"}`}>{r}</button>
+          <button key={id} role="tab" aria-selected={parte === id} onClick={() => trocar(id)} className={`min-h-10 rounded-full px-5 text-sm transition ${parte === id ? "bg-neon/15 text-neon" : "border border-borda text-suave"}`}>{t(r)}</button>
         ))}
       </div>
-      {parte === "personalizar" && <Cartao titulo="Personalizar o Vlop Clean" acao={<button type="button" onClick={() => definir({ tema: TEMA_ORIGINAL, destaqueDoTema: false, cor: AJUSTES_PADRAO.cor, corPersonalizada: AJUSTES_PADRAO.corPersonalizada, formato: AJUSTES_PADRAO.formato, estilo: AJUSTES_PADRAO.estilo, icones: AJUSTES_PADRAO.icones })} className="min-h-9 rounded-lg px-2 text-xs text-suave hover:text-texto">Restaurar padrão</button>}>
+      {parte === "personalizar" && <Cartao titulo={t("Personalizar o Vlop Clean")} acao={<button type="button" onClick={() => definir({ tema: TEMA_ORIGINAL, destaqueDoTema: false, cor: AJUSTES_PADRAO.cor, corPersonalizada: AJUSTES_PADRAO.corPersonalizada, formato: AJUSTES_PADRAO.formato, estilo: AJUSTES_PADRAO.estilo, icones: AJUSTES_PADRAO.icones })} className="min-h-9 rounded-lg px-2 text-xs text-suave hover:text-texto">{t("Restaurar padrão")}</button>}>
         <Previa />
 
-        <Secao titulo="Temas prontos" dica="Trocam o app inteiro: fundo, cartões, textos e cores. Botões e ícones continuam do seu jeito.">
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4" role="group" aria-label="Temas prontos">
-            {[ORIGINAL, ...TEMAS].map((t) => {
-              const sel = a.tema === t.id;
+        <Secao titulo={t("Temas prontos")} dica={t("Trocam o app inteiro: fundo, cartões, textos e cores. Botões e ícones continuam do seu jeito.")}>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4" role="group" aria-label={t("Temas prontos")}>
+            {[ORIGINAL, ...TEMAS].map((tema) => {
+              const sel = a.tema === tema.id;
               return (
-                <button key={t.id} type="button" onClick={() => definir({ tema: t.id, destaqueDoTema: t.id !== TEMA_ORIGINAL })} aria-pressed={sel}
+                <button key={tema.id} type="button" onClick={() => definir({ tema: tema.id, destaqueDoTema: tema.id !== TEMA_ORIGINAL })} aria-pressed={sel}
                   className={`flex min-w-0 flex-col gap-2 rounded-xl border-2 p-2.5 text-left transition ${sel ? "border-neon bg-neon/10" : "border-borda hover:bg-white/5"}`}>
                   <span aria-hidden className="flex h-7 overflow-hidden rounded-lg ring-1 ring-white/20">
-                    <span style={{ flex: 6, background: t.fundo }} /><span style={{ flex: 3, background: t.painel }} /><span style={{ flex: 1.5, background: t.destaque }} /><span style={{ flex: 1.5, background: t.secundaria }} />
+                    <span style={{ flex: 6, background: tema.fundo }} /><span style={{ flex: 3, background: tema.painel }} /><span style={{ flex: 1.5, background: tema.destaque }} /><span style={{ flex: 1.5, background: tema.secundaria }} />
                   </span>
                   <span className="flex items-center justify-between gap-1">
-                    <span className="min-w-0 text-sm font-semibold text-texto">{t.nome}</span>
+                    <span className="min-w-0 text-sm font-semibold text-texto">{t(tema.nome)}</span>
                     <span aria-hidden className={`grid size-5 flex-none place-items-center rounded-full border ${sel ? "border-neon bg-neon text-fundo" : "border-suave/50"}`}>{sel && <Icone nome="visto" tam={13} />}</span>
                   </span>
-                  <span className="text-[11px] leading-snug text-suave">{t.ideia}</span>
+                  <span className="text-[11px] leading-snug text-suave">{t(tema.ideia)}</span>
                 </button>
               );
             })}
           </div>
         </Secao>
 
-        <Secao titulo="Cor do app" dica="Muda os destaques, botões e brilhos em tudo.">
+        <Secao titulo={t("Cor do app")} dica={t("Muda os destaques, botões e brilhos em tudo.")}>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
             {temaPronto(a.tema) && (
               <button type="button" onClick={() => definir({ destaqueDoTema: true })} aria-pressed={a.destaqueDoTema}
                 className={`flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-xl border px-1 py-2 text-xs transition ${a.destaqueDoTema ? "border-neon bg-neon/10 text-texto" : "border-borda text-suave hover:bg-white/5"}`}>
                 <span className="size-7 rounded-full ring-2 ring-white/10" style={{ background: `linear-gradient(135deg, ${temaPronto(a.tema)!.destaque}, ${temaPronto(a.tema)!.secundaria})` }} />
-                Do tema
+                {t("Do tema")}
               </button>
             )}
             {CORES.map((c) => (
               <button key={c.id} type="button" onClick={() => definir({ cor: c.id, destaqueDoTema: false })} aria-pressed={!a.destaqueDoTema && a.cor === c.id}
                 className={`flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-xl border px-1 py-2 text-xs transition ${!a.destaqueDoTema && a.cor === c.id ? "border-neon bg-neon/10 text-texto" : "border-borda text-suave hover:bg-white/5"}`}>
                 <span className="size-7 rounded-full ring-2 ring-white/10" style={{ background: `linear-gradient(135deg, ${c.destaque}, ${c.secundaria})` }} />
-                {c.nome}
+                {t(c.nome)}
               </button>
             ))}
             <button type="button" onClick={() => definir({ cor: COR_PERSONALIZADA, destaqueDoTema: false })} aria-pressed={!a.destaqueDoTema && a.cor === COR_PERSONALIZADA}
               className={`flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-xl border px-1 py-2 text-xs transition ${!a.destaqueDoTema && a.cor === COR_PERSONALIZADA ? "border-neon bg-neon/10 text-texto" : "border-borda text-suave hover:bg-white/5"}`}>
               <span className="size-7 rounded-full ring-2 ring-white/10" style={{ background: "conic-gradient(#f87171, #fbbf24, #34d399, #22d3ee, #a78bfa, #f472b6, #f87171)" }} />
-              Minha cor
+              {t("Minha cor")}
             </button>
           </div>
           {!a.destaqueDoTema && a.cor === COR_PERSONALIZADA && <SeletorDeCor valor={a.corPersonalizada} aoMudar={(v) => definir({ corPersonalizada: v })} />}
         </Secao>
 
-        <Secao titulo="Botões" dica="Formato e estilo dos botões principais.">
-          <div className="mb-3 grid grid-cols-3 gap-2" role="group" aria-label="Formato dos botões">
+        <Secao titulo={t("Botões")} dica={t("Formato e estilo dos botões principais.")}>
+          <div className="mb-3 grid grid-cols-3 gap-2" role="group" aria-label={t("Formato dos botões")}>
             {FORMATOS.map((f) => (
               <button key={f.id} type="button" onClick={() => definir({ formato: f.id })} aria-pressed={a.formato === f.id}
                 className={`flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-xl border px-1 py-2 text-xs transition ${a.formato === f.id ? "border-neon bg-neon/10 text-texto" : "border-borda text-suave hover:bg-white/5"}`}>
                 <span className="h-5 w-12 border-2 border-current" style={{ borderRadius: f.raio === "9999px" ? "9999px" : f.id === "reto" ? "3px" : "8px" }} />
-                {f.nome}
+                {t(f.nome)}
               </button>
             ))}
           </div>
-          <div className="grid grid-cols-3 gap-2" role="group" aria-label="Estilo dos botões">
+          <div className="grid grid-cols-3 gap-2" role="group" aria-label={t("Estilo dos botões")}>
             {ESTILOS.map((e) => (
               <button key={e.id} type="button" onClick={() => definir({ estilo: e.id })} aria-pressed={a.estilo === e.id}
                 className={`flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-xl border px-1 py-2 text-xs transition ${a.estilo === e.id ? "border-neon bg-neon/10 text-texto" : "border-borda text-suave hover:bg-white/5"}`}>
                 <span className="h-5 w-12 rounded-md" style={e.id === "solido" ? { background: "var(--color-neon)" } : e.id === "degrade" ? { background: "linear-gradient(135deg, var(--color-neon), var(--color-magenta))" } : { border: "2px solid var(--color-neon)" }} />
-                {e.nome}
+                {t(e.nome)}
               </button>
             ))}
           </div>
         </Secao>
 
-        <Secao titulo="Ícones" dica="A espessura e o jeito do traço." ultima>
+        <Secao titulo={t("Ícones")} dica={t("A espessura e o jeito do traço.")} ultima>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">{ICONES.map((p) => (
             <button key={p.id} type="button" onClick={() => definir({ icones: p.id })} aria-pressed={a.icones === p.id}
               className={`flex flex-col items-center gap-1.5 rounded-xl border p-2.5 text-xs transition ${a.icones === p.id ? "border-neon bg-neon/10 text-texto" : "border-borda text-suave hover:bg-white/5"}`}>
-              <span className="flex gap-1 text-texto">{(["otimizar", "arquivos", "seguranca"] as NomeIcone[]).map((n) => <PrevIcone key={n} id={p.id} nome={n} />)}</span>{p.nome}
+              <span className="flex gap-1 text-texto">{(["otimizar", "arquivos", "seguranca"] as NomeIcone[]).map((n) => <PrevIcone key={n} id={p.id} nome={n} />)}</span>{t(p.nome)}
             </button>
           ))}</div>
         </Secao>
       </Cartao>}
 
       {parte === "geral" && <>
-      {sobre === "tour" && <div className="fixed inset-0 z-50 flex flex-col bg-fundo"><div className="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col px-5 pb-4 pt-6"><Tour aoTerminar={() => setSobre("")} aoFechar={() => setSobre("")} rotuloFinal="Fechar" /></div></div>}
+      <Cartao titulo={t("Idioma")}>
+        <p className="mb-3 text-sm text-suave">{t("Idioma da interface. Português é o padrão; inglês para testadores de fora.")}</p>
+        <SeletorDeIdioma />
+      </Cartao>
+      {sobre === "tour" && <div className="fixed inset-0 z-50 flex flex-col bg-fundo"><div className="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col px-5 pb-4 pt-6"><Tour aoTerminar={() => setSobre("")} aoFechar={() => setSobre("")} rotuloFinal={t("Fechar")} /></div></div>}
       {sobre === "termos" && <Termos aoFechar={() => setSobre("")} />}
       {sobre === "feedback" && <FeedbackDoApp aoFechar={() => setSobre("")} />}
       {sobre === "novidades" && <Novidades itens={novasDesde(0, NOVIDADES)} aoFechar={() => setSobre("")} />}
-      <Cartao titulo="Sobre o Vlop Clean">
+      <Cartao titulo={t("Sobre o Vlop Clean")}>
         <div className="flex flex-wrap gap-2">
-          <Botao onClick={() => setSobre("tour")}>Rever a apresentação</Botao>
-          <Botao onClick={() => setSobre("termos")}>Termos de uso</Botao>
-          <Botao onClick={() => setSobre("novidades")}>O que há de novo</Botao>
-          <Botao onClick={() => setSobre("feedback")}>Enviar feedback</Botao>
-          <Botao onClick={() => setSobre("feedback")}>Reportar um erro</Botao>
+          <Botao onClick={() => setSobre("tour")}>{t("Rever a apresentação")}</Botao>
+          <Botao onClick={() => setSobre("termos")}>{t("Termos de uso")}</Botao>
+          <Botao onClick={() => setSobre("novidades")}>{t("O que há de novo")}</Botao>
+          <Botao onClick={() => setSobre("feedback")}>{t("Enviar feedback")}</Botao>
+          <Botao onClick={() => setSobre("feedback")}>{t("Reportar um erro")}</Botao>
         </div>
       </Cartao>
-      <Cartao titulo="Atualizações">
-        <p className="text-sm">Versão instalada: <b className="num">{BUILD ? `1.${BUILD}` : "desenvolvimento"}</b></p>
+      <Cartao titulo={t("Atualizações")}>
+        <p className="text-sm">{t("Versão instalada:")} <b className="num">{BUILD ? `1.${BUILD}` : t("desenvolvimento")}</b></p>
         <div className="mt-3 space-y-3">
-          <Chave ligado={a.autoAtualizar} aoMudar={(v) => definir({ autoAtualizar: v })} rotulo="Atualizar sozinho" detalhe={motor.recursos.atualizaSozinho ? "Procura versão nova ao abrir e a cada 6 horas, baixa sozinho e mostra a barra do download. Você escolhe a hora de instalar." : "Avisa quando tem versão nova e abre o download."} />
+          <Chave ligado={a.autoAtualizar} aoMudar={(v) => definir({ autoAtualizar: v })} rotulo={t("Atualizar sozinho")} detalhe={t(motor.recursos.atualizaSozinho ? "Procura versão nova ao abrir e a cada 6 horas, baixa sozinho e mostra a barra do download. Você escolhe a hora de instalar." : "Avisa quando tem versão nova e abre o download.")} />
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Botao variante="primario" disabled={ocupado} onClick={() => void verificar()}><Icone nome="atualizar" tam={18} />{ocupado ? "Procurando…" : "Verificar atualizações"}</Botao>
-          {nova && <Botao onClick={() => void aoAtualizar(nova)}>Baixar 1.{nova.numero}</Botao>}
+          <Botao variante="primario" disabled={ocupado} onClick={() => void verificar()}><Icone nome="atualizar" tam={18} />{t(ocupado ? "Procurando…" : "Verificar atualizações")}</Botao>
+          {nova && <Botao onClick={() => void aoAtualizar(nova)}>{t("Baixar")} 1.{nova.numero}</Botao>}
         </div>
         {msg && <div className="mt-3"><Aviso tom="ok">{msg}</Aviso></div>}
         {erro && <div className="mt-3"><Aviso tom="erro">{erro}</Aviso></div>}
         {nova?.notas && <p className="mt-2 whitespace-pre-line text-xs text-suave">{nova.notas}</p>}
       </Cartao>
 
-      {motor.principal && <Cartao titulo="Gerenciador principal">
-        <p className="mb-3 text-sm text-suave">Escolha se o Vlop Clean abre os downloads e as pastas que outros apps pedirem.</p>
-        <Botao onClick={() => setPrincipal(true)}>Usar o Vlop Clean como principal</Botao>
+      {motor.principal && <Cartao titulo={t("Gerenciador principal")}>
+        <p className="mb-3 text-sm text-suave">{t("Escolha se o Vlop Clean abre os downloads e as pastas que outros apps pedirem.")}</p>
+        <Botao onClick={() => setPrincipal(true)}>{t("Usar o Vlop Clean como principal")}</Botao>
         {principal && <PerguntaPrincipal aoFechar={() => setPrincipal(false)} />}
       </Cartao>}
 
-      <Cartao titulo="Organização">
-        <Chave ligado={a.autoOrganizar} aoMudar={(v) => definir({ autoOrganizar: v })} rotulo="Organizar pastas sozinho" detalhe="Arruma por categoria as pastas escolhidas (Downloads e Documentos de início) a cada 6 horas. Você pode desfazer na hora." />
-        {motor.recursos.extrair && <Chave ligado={a.autoExtrair} aoMudar={(v) => definir({ autoExtrair: v })} rotulo="Extrair direto ao tocar" detalhe="Ao tocar num arquivo compactado (ZIP, 7z, RAR…) no Explorar, o Vlop Clean já extrai para uma pasta com o nome dele. Desligado, ele mostra o conteúdo e pergunta." />}
+      <Cartao titulo={t("Organização")}>
+        <Chave ligado={a.autoOrganizar} aoMudar={(v) => definir({ autoOrganizar: v })} rotulo={t("Organizar pastas sozinho")} detalhe={t("Arruma por categoria as pastas escolhidas (Downloads e Documentos de início) a cada 6 horas. Você pode desfazer na hora.")} />
+        {motor.recursos.extrair && <Chave ligado={a.autoExtrair} aoMudar={(v) => definir({ autoExtrair: v })} rotulo={t("Extrair direto ao tocar")} detalhe={t("Ao tocar num arquivo compactado (ZIP, 7z, RAR…) no Explorar, o Vlop Clean já extrai para uma pasta com o nome dele. Desligado, ele mostra o conteúdo e pergunta.")} />}
       </Cartao>
 
       {motor.recursos.permissoes && (
-        <Cartao titulo="Permissões do Android">{lista ? <ListaDePermissoes lista={lista} pedir={(id) => void pedir(id)} /> : <p className="text-sm text-suave">Conferindo…</p>}</Cartao>
+        <Cartao titulo={t("Permissões do Android")}>{lista ? <ListaDePermissoes lista={lista} pedir={(id) => void pedir(id)} /> : <p className="text-sm text-suave">{t("Conferindo…")}</p>}</Cartao>
       )}
       </>}
     </div>
@@ -197,14 +203,15 @@ function Secao({ titulo, dica, children, ultima = false }: { titulo: string; dic
 
 /** Mostra na hora como ficam botão, interruptor e ícones com a escolha atual. */
 function Previa() {
+  const t = useT();
   const [lig, setLig] = useState(true);
   return (
     <div className="mb-5 rounded-xl border border-borda bg-fundo/60 p-3">
-      <div className="mb-2 text-[11px] uppercase tracking-[0.18em] text-suave">Prévia</div>
+      <div className="mb-2 text-[11px] uppercase tracking-[0.18em] text-suave">{t("Prévia")}</div>
       <div className="flex flex-wrap items-center gap-3">
-        <Botao variante="primario" type="button"><Icone nome="otimizar" tam={18} />Otimizar</Botao>
-        <Botao type="button"><Icone nome="arquivos" tam={18} />Arquivos</Botao>
-        <Interruptor ligado={lig} aoMudar={setLig} rotulo="Exemplo de interruptor" />
+        <Botao variante="primario" type="button"><Icone nome="otimizar" tam={18} />{t("Otimizar")}</Botao>
+        <Botao type="button"><Icone nome="arquivos" tam={18} />{t("Arquivos")}</Botao>
+        <Interruptor ligado={lig} aoMudar={setLig} rotulo={t("Exemplo de interruptor")} />
         <span className="flex gap-2 text-neon"><Icone nome="seguranca" tam={22} /><Icone nome="rede" tam={22} /></span>
       </div>
     </div>
@@ -213,6 +220,7 @@ function Previa() {
 
 /** Escolha de cor própria: matiz, brilho e código, com a cor sempre visível. */
 function SeletorDeCor({ valor, aoMudar }: { valor: string; aoMudar: (hex: string) => void }) {
+  const t = useT();
   const [h, s, l] = hexParaHsl(valor);
   const [texto, setTexto] = useState(valor);
   const mudar = (hh: number, ss: number, ll: number) => { const hex = hslParaHex(hh, ss, ll); setTexto(hex); aoMudar(hex); };
@@ -222,12 +230,12 @@ function SeletorDeCor({ valor, aoMudar }: { valor: string; aoMudar: (hex: string
       <div className="flex items-center gap-3">
         <span className="size-10 flex-none rounded-xl ring-2 ring-white/10" style={{ background: usada }} />
         <input value={texto} onChange={(e) => { setTexto(e.target.value); if (/^#[0-9a-fA-F]{6}$/.test(e.target.value)) aoMudar(e.target.value.toLowerCase()); }}
-          onBlur={() => setTexto(valor)} maxLength={7} spellCheck={false} aria-label="Código da cor" className="num min-h-11 w-28 rounded-xl border border-borda bg-transparent px-3 text-sm uppercase" />
-        {usada.toLowerCase() !== valor.toLowerCase() && <span className="text-xs text-suave">Clareei um pouco para ler no fundo escuro.</span>}
+          onBlur={() => setTexto(valor)} maxLength={7} spellCheck={false} aria-label={t("Código da cor")} className="num min-h-11 w-28 rounded-xl border border-borda bg-transparent px-3 text-sm uppercase" />
+        {usada.toLowerCase() !== valor.toLowerCase() && <span className="text-xs text-suave">{t("Clareei um pouco para ler no fundo escuro.")}</span>}
       </div>
-      <Controle rotulo="Tom" valor={h} max={360} aoMudar={(v) => mudar(v, Math.max(s, 0.4), Math.max(l, 0.5))} fundo="linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)" />
-      <Controle rotulo="Intensidade" valor={Math.round(s * 100)} max={100} aoMudar={(v) => mudar(h, v / 100, l)} fundo={`linear-gradient(90deg, ${hslParaHex(h, 0, l)}, ${hslParaHex(h, 1, l)})`} />
-      <Controle rotulo="Brilho" valor={Math.round(l * 100)} min={50} max={90} aoMudar={(v) => mudar(h, s, v / 100)} fundo={`linear-gradient(90deg, ${hslParaHex(h, s, 0.5)}, ${hslParaHex(h, s, 0.9)})`} />
+      <Controle rotulo={t("Tom")} valor={h} max={360} aoMudar={(v) => mudar(v, Math.max(s, 0.4), Math.max(l, 0.5))} fundo="linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)" />
+      <Controle rotulo={t("Intensidade")} valor={Math.round(s * 100)} max={100} aoMudar={(v) => mudar(h, v / 100, l)} fundo={`linear-gradient(90deg, ${hslParaHex(h, 0, l)}, ${hslParaHex(h, 1, l)})`} />
+      <Controle rotulo={t("Brilho")} valor={Math.round(l * 100)} min={50} max={90} aoMudar={(v) => mudar(h, s, v / 100)} fundo={`linear-gradient(90deg, ${hslParaHex(h, s, 0.5)}, ${hslParaHex(h, s, 0.9)})`} />
     </div>
   );
 }

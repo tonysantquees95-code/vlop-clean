@@ -1,12 +1,14 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { criarMotor, type Motor } from "./ponte";
+import { useT } from "./i18n";
 
 const Ctx = createContext<Motor | null>(null);
 
 export function ProvedorDoMotor({ children }: { children: ReactNode }) {
+  const t = useT();
   const [motor, setMotor] = useState<Motor | null>(null);
   useEffect(() => { void criarMotor().then(setMotor); }, []);
-  if (!motor) return <div className="grid min-h-dvh place-items-center text-suave">Iniciando…</div>;
+  if (!motor) return <div className="grid min-h-dvh place-items-center text-suave">{t("Iniciando…")}</div>;
   return <Ctx.Provider value={motor}>{children}</Ctx.Provider>;
 }
 export function useMotor(): Motor {

@@ -2,6 +2,7 @@
 // A mesma barra serve de coluna fixa (tablet e computador) e de gaveta (celular). Cada app traz o próprio logo, ícones e cores.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./barra-suite.css";
+import { useT } from "./i18n";
 
 export interface ItemDaBarra { id: string; rotulo: string; icone: ReactNode }
 export interface AtalhoDaBarra { rotulo: string; icone: ReactNode; fazer: () => void }
@@ -13,7 +14,7 @@ const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLo
 export function agrupar(itens: readonly ItemDaBarra[], grupos: readonly GrupoDaBarra[]): [string, ItemDaBarra[]][] {
   const usados = new Set(grupos.flatMap(([, ids]) => ids));
   const saida: [string, ItemDaBarra[]][] = grupos.map(([t, ids]) => [t, ids.flatMap((id) => itens.filter((i) => i.id === id))]);
-  saida.push(["Mais", itens.filter((i) => !usados.has(i.id))]);
+  saida.push(["Mais", itens.filter((i) => !usados.has(i.id))]); // título traduzido na exibição
   return saida.filter(([, v]) => v.length);
 }
 
@@ -21,6 +22,7 @@ export function BarraSuite({ logo, nome, sub, itens, grupos, aba, ir, atalhos, r
   logo: ReactNode; nome: string; sub: string; itens: readonly ItemDaBarra[]; grupos: readonly GrupoDaBarra[]; aba: string; ir: (id: string) => void;
   atalhos: readonly AtalhoDaBarra[]; rodape?: ReactNode; children?: ReactNode; recolhida?: boolean; aoRecolher?: () => void; aoFechar?: () => void; className?: string;
 }) {
+  const t = useT();
   const [busca, setBusca] = useState("");
   const rolagem = useRef<HTMLElement>(null);
   // o item escolhido sempre aparece, mesmo em telas baixas
@@ -39,15 +41,15 @@ export function BarraSuite({ logo, nome, sub, itens, grupos, aba, ir, atalhos, r
         <div className="barra-topo">
           {logo}
           <div className="marca"><div className="barra-nome">{nome}</div><div className="barra-sub">{sub}</div></div>
-          {aoRecolher && <button type="button" onClick={aoRecolher} aria-label={recolhida ? "Expandir a barra" : "Recolher a barra"} aria-expanded={!recolhida} className="barra-redondo">{recolhida ? "›" : "‹"}</button>}
-          {aoFechar && <button type="button" onClick={aoFechar} aria-label="Fechar menu" className="barra-redondo">✕</button>}
+          {aoRecolher && <button type="button" onClick={aoRecolher} aria-label={t(recolhida ? "Expandir a barra" : "Recolher a barra")} aria-expanded={!recolhida} className="barra-redondo">{recolhida ? "›" : "‹"}</button>}
+          {aoFechar && <button type="button" onClick={aoFechar} aria-label={t("Fechar menu")} className="barra-redondo">✕</button>}
         </div>
-        {!recolhida && <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Ir para…" aria-label="Procurar uma área" className="barra-busca" />}
-        <nav ref={rolagem} aria-label={aoFechar ? "Menu" : "Seções"} className="barra-lista">
-          {!visiveis.length && <div className="barra-titulo">Nenhuma área</div>}
+        {!recolhida && <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={t("Ir para…")} aria-label={t("Procurar uma área")} className="barra-busca" />}
+        <nav ref={rolagem} aria-label={t(aoFechar ? "Menu" : "Seções")} className="barra-lista">
+          {!visiveis.length && <div className="barra-titulo">{t("Nenhuma área")}</div>}
           {visiveis.map(([titulo, lista]) => (
             <div key={titulo}>
-              <div className="barra-titulo">{titulo}</div>
+              <div className="barra-titulo">{t(titulo)}</div>
               {lista.map((i) => (
                 <button key={i.id} type="button" className="barra-item" title={i.rotulo} aria-label={i.rotulo} aria-current={aba === i.id ? "page" : undefined} onClick={() => { setBusca(""); ir(i.id); }}>
                   {i.icone}<span className="nome">{i.rotulo}</span>
@@ -59,7 +61,7 @@ export function BarraSuite({ logo, nome, sub, itens, grupos, aba, ir, atalhos, r
         </nav>
         {rodape && <div className="barra-pe">{rodape}</div>}
       </div>
-      <div className="barra-trilho" role="group" aria-label="Atalhos">
+      <div className="barra-trilho" role="group" aria-label={t("Atalhos")}>
         {atalhos.map((a) => <button key={a.rotulo} type="button" className="atalho" onClick={a.fazer}><i>{a.icone}</i>{a.rotulo}</button>)}
         <span className="vertical" aria-hidden="true">{atual?.rotulo}</span>
       </div>

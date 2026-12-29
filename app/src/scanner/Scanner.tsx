@@ -10,6 +10,7 @@ import { EditorDeCantos } from "./EditorDeCantos";
 import { IDIOMAS, contarPalavras, juntarPaginas, nomeDoTxt, nomeSugerido, type Idioma } from "./ocr.ts";
 import { CARTAO, FILTROS, MODOS, caberNoCartao, girarMais, nomeDoArquivo, nomeDoCartao, nomePadrao, predefinicao, LADO_MAXIMO, type Cantos, type Filtro, type ModoDoScanner } from "./imagem.ts";
 import { buscar, rotuloDaData, rotuloDePaginas, type Recente } from "./recentes.ts";
+import { useT } from "../i18n";
 
 interface Pagina { id: string; origem: Blob; giro: number; previa: string; cantos?: Cantos; achou?: boolean }
 const novoId = (): string => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`);
@@ -18,15 +19,16 @@ const temCamera = (): boolean => /Android|iPhone|iPad/i.test(navigator.userAgent
 
 /** Opções lado a lado: a escolhida fica preenchida, com borda forte e visto; as outras ficam separadas. */
 function Opcoes<T extends string>({ valor, opcoes, aoMudar, rotulo }: { valor: T; opcoes: { id: T; nome: string }[]; aoMudar: (v: T) => void; rotulo: string }) {
+  const t = useT();
   return (
-    <div role="group" aria-label={rotulo} className="flex flex-wrap gap-3">
+    <div role="group" aria-label={t(rotulo)} className="flex flex-wrap gap-3">
       {opcoes.map((o) => {
         const sel = valor === o.id;
         return (
           <button key={o.id} type="button" aria-pressed={sel} onClick={() => aoMudar(o.id)}
             className={`flex min-h-11 items-center gap-2 rounded-[var(--raio-botao,0.75rem)] border-2 px-4 text-sm transition ${sel ? "border-neon bg-neon/25 font-bold text-white" : "border-white/20 bg-white/[0.04] text-texto hover:bg-white/10"}`}>
             {sel && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="text-neon"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>}
-            {o.nome}
+            {t(o.nome)}
           </button>
         );
       })}
@@ -36,12 +38,13 @@ function Opcoes<T extends string>({ valor, opcoes, aoMudar, rotulo }: { valor: T
 
 /** Aviso de que algo está rodando: mostra há quantos segundos e, se der, o botão Cancelar (nada fica parado sem a pessoa saber). */
 function EmAndamento({ texto, aoCancelar }: { texto: string; aoCancelar?: () => void }) {
+  const t = useT();
   const [s, setS] = useState(0);
   useEffect(() => { const t = setInterval(() => setS((x) => x + 1), 1000); return () => clearInterval(t); }, []);
   return (
     <Aviso>
-      <div className="flex items-center justify-between gap-3"><span>{texto} · {s} s</span>
-        {aoCancelar && <button type="button" onClick={aoCancelar} className="min-h-10 shrink-0 rounded-xl border border-white/30 px-3 text-xs font-bold">Cancelar</button>}</div>
+      <div className="flex items-center justify-between gap-3"><span>{t(texto)} · {s} s</span>
+        {aoCancelar && <button type="button" onClick={aoCancelar} className="min-h-10 shrink-0 rounded-xl border border-white/30 px-3 text-xs font-bold">{t("Cancelar")}</button>}</div>
     </Aviso>
   );
 }
@@ -50,6 +53,7 @@ const CAMPO = "min-h-11 w-full rounded-xl border border-borda bg-fundo px-3 text
 
 /** Vlop Clean Scanner: fotografe ou importe páginas, escolha o visual e gere um PDF. Tudo no aparelho. */
 export function Scanner({ saida }: { saida: SaidaPdf }) {
+  const t = useT();
   const [paginas, setPaginas] = useState<Pagina[]>([]);
   const [filtro, setFiltro] = useState<Filtro>("documento");
   const [modo, setModo] = useState<ModoDoScanner>("paginas");
@@ -207,78 +211,78 @@ export function Scanner({ saida }: { saida: SaidaPdf }) {
       <Cartao>
         <div className="flex items-center gap-3">
           <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-neon/15 text-neon"><Icone nome="camera" tam={24} /></span>
-          <div><h2 className="text-lg font-extrabold">Vlop Clean Scanner</h2><p className="text-sm text-suave">Fotografe um papel e receba um PDF limpo. Nada sai do seu aparelho.</p></div>
+          <div><h2 className="text-lg font-extrabold">Vlop Clean Scanner</h2><p className="text-sm text-suave">{t("Fotografe um papel e receba um PDF limpo. Nada sai do seu aparelho.")}</p></div>
         </div>
         <div className="mt-4"><Opcoes valor={modo} opcoes={MODOS} rotulo="O que escanear" aoMudar={(m) => { const p = predefinicao(m); setModo(m); setPronto(null); setPaginas((a) => (m === "cartao" ? a.slice(0, 2) : a)); setFiltro(p.filtro); setRecortar(p.recortar); setFormato(p.formato); setPesquisavel(p.pesquisavel); setNome(nomeDoModo(m)); setNomeMexido(false); }} />
-          {modo === "cartao" && <p className="mt-2 text-xs text-suave">Fotografe a frente e depois o verso (2 fotos). As duas saem numa folha A4, no tamanho real do cartão, prontas para imprimir.</p>}
-          {predefinicao(modo).dica && <p className="mt-2 text-xs text-suave">{predefinicao(modo).dica}</p>}</div>
-        <input ref={foto} type="file" accept="image/*" capture="environment" hidden aria-label="Câmera" onChange={(e) => { adicionar(e.target.files); e.target.value = ""; }} />
-        <input ref={importar} type="file" accept="image/*" multiple hidden aria-label="Escolher imagens" onChange={(e) => { adicionar(e.target.files); e.target.value = ""; }} />
+          {modo === "cartao" && <p className="mt-2 text-xs text-suave">{t("Fotografe a frente e depois o verso (2 fotos). As duas saem numa folha A4, no tamanho real do cartão, prontas para imprimir.")}</p>}
+          {predefinicao(modo).dica && <p className="mt-2 text-xs text-suave">{t(predefinicao(modo).dica)}</p>}</div>
+        <input ref={foto} type="file" accept="image/*" capture="environment" hidden aria-label={t("Câmera")} onChange={(e) => { adicionar(e.target.files); e.target.value = ""; }} />
+        <input ref={importar} type="file" accept="image/*" multiple hidden aria-label={t("Escolher imagens")} onChange={(e) => { adicionar(e.target.files); e.target.value = ""; }} />
         <div className="mt-4 flex flex-wrap gap-3">
-          {temCamera() && <Botao variante="primario" onClick={() => foto.current?.click()}><Icone nome="camera" tam={18} />{modo === "cartao" ? (paginas.length === 0 ? "Tirar foto da frente" : paginas.length === 1 ? "Tirar foto do verso" : "Tirar outra foto") : comPaginas ? "Tirar outra foto" : "Tirar foto"}</Botao>}
-          <Botao variante={temCamera() ? "suave" : "primario"} onClick={() => importar.current?.click()}><Icone nome="imagens" tam={18} />Importar imagens</Botao>
+          {temCamera() && <Botao variante="primario" onClick={() => foto.current?.click()}><Icone nome="camera" tam={18} />{t(modo === "cartao" ? (paginas.length === 0 ? "Tirar foto da frente" : paginas.length === 1 ? "Tirar foto do verso" : "Tirar outra foto") : comPaginas ? "Tirar outra foto" : "Tirar foto")}</Botao>}
+          <Botao variante={temCamera() ? "suave" : "primario"} onClick={() => importar.current?.click()}><Icone nome="imagens" tam={18} />{t("Importar imagens")}</Botao>
         </div>
         {erro && <div className="mt-3"><Aviso tom="erro">{erro}</Aviso></div>}
         {ocupado && <div className="mt-3"><EmAndamento texto={ocupado} aoCancelar={podeCancelar ? () => cancelar.current?.abort() : undefined} /></div>}
       </Cartao>
 
       {comPaginas && (
-        <Cartao titulo={modo === "cartao" ? `Cartão ID · ${paginas.length} de 2 fotos` : `${rotuloDePaginas(paginas.length)} para o PDF`} acao={<Botao className="min-h-9 px-3" onClick={() => setPaginas([])}>Recomeçar</Botao>}>
+        <Cartao titulo={t(modo === "cartao" ? `Cartão ID · ${paginas.length} de 2 fotos` : `${rotuloDePaginas(paginas.length)} para o PDF`)} acao={<Botao className="min-h-9 px-3" onClick={() => setPaginas([])}>{t("Recomeçar")}</Botao>}>
           <div className="space-y-5">
-            <ul aria-label="Páginas" className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+            <ul aria-label={t("Páginas")} className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
               {paginas.map((p, i) => (
                 <li key={p.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-2">
-                  <button type="button" aria-label={`Abrir a página ${i + 1} em tamanho maior`} onClick={() => setVendo(p.id)} className="relative grid aspect-[3/4] w-full place-items-center overflow-hidden rounded-xl bg-black/30">
-                    {p.previa ? <img src={p.previa} alt={`Página ${i + 1}`} className="max-h-full max-w-full object-contain" /> : <span className="text-xs text-suave">Preparando…</span>}
-                    <span className="absolute left-1.5 top-1.5 rounded-full bg-black/60 px-2 py-0.5 text-xs font-bold">{modo === "cartao" ? (i === 0 ? "Frente" : "Verso") : i + 1}</span>
-                    <span className="absolute bottom-1.5 right-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[11px]">Toque para ver</span>
+                  <button type="button" aria-label={t(`Abrir a página ${i + 1} em tamanho maior`)} onClick={() => setVendo(p.id)} className="relative grid aspect-[3/4] w-full place-items-center overflow-hidden rounded-xl bg-black/30">
+                    {p.previa ? <img src={p.previa} alt={t(`Página ${i + 1}`)} className="max-h-full max-w-full object-contain" /> : <span className="text-xs text-suave">{t("Preparando…")}</span>}
+                    <span className="absolute left-1.5 top-1.5 rounded-full bg-black/60 px-2 py-0.5 text-xs font-bold">{modo === "cartao" ? t(i === 0 ? "Frente" : "Verso") : i + 1}</span>
+                    <span className="absolute bottom-1.5 right-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[11px]">{t("Toque para ver")}</span>
                   </button>
-                  {recortar && !p.cantos && p.achou === false && <p role="status" className="mt-1.5 text-xs text-aviso">Não achei as bordas do papel. Toque em Cantos e ajuste.</p>}
+                  {recortar && !p.cantos && p.achou === false && <p role="status" className="mt-1.5 text-xs text-aviso">{t("Não achei as bordas do papel. Toque em Cantos e ajuste.")}</p>}
                   <div className="mt-2 grid grid-cols-3 gap-1.5">
-                    <button type="button" aria-label={`Mover a página ${i + 1} para trás`} disabled={i === 0} onClick={() => mover(i, -1)} className="grid min-h-11 place-items-center rounded-xl border border-borda text-lg disabled:opacity-30">‹</button>
-                    <button type="button" aria-label={`Mover a página ${i + 1} para frente`} disabled={i === paginas.length - 1} onClick={() => mover(i, 1)} className="grid min-h-11 place-items-center rounded-xl border border-borda text-lg disabled:opacity-30">›</button>
-                    <button type="button" aria-label={`Girar a página ${i + 1}`} onClick={() => setPaginas((a) => a.map((x) => (x.id === p.id ? { ...x, giro: girarMais(x.giro) } : x)))} className="grid min-h-11 place-items-center rounded-xl border border-borda"><Icone nome="pdf_girar" tam={20} /></button>
+                    <button type="button" aria-label={t(`Mover a página ${i + 1} para trás`)} disabled={i === 0} onClick={() => mover(i, -1)} className="grid min-h-11 place-items-center rounded-xl border border-borda text-lg disabled:opacity-30">‹</button>
+                    <button type="button" aria-label={t(`Mover a página ${i + 1} para frente`)} disabled={i === paginas.length - 1} onClick={() => mover(i, 1)} className="grid min-h-11 place-items-center rounded-xl border border-borda text-lg disabled:opacity-30">›</button>
+                    <button type="button" aria-label={t(`Girar a página ${i + 1}`)} onClick={() => setPaginas((a) => a.map((x) => (x.id === p.id ? { ...x, giro: girarMais(x.giro) } : x)))} className="grid min-h-11 place-items-center rounded-xl border border-borda"><Icone nome="pdf_girar" tam={20} /></button>
                   </div>
                   <div className="mt-1.5 grid grid-cols-[1fr_auto] gap-1.5">
-                    <button type="button" aria-label={`Ajustar os cantos da página ${i + 1}`} onClick={() => setEditando(p.id)} className="min-h-11 rounded-xl border border-borda px-2 text-sm font-medium">{p.cantos ? "Cantos ✓" : "Cantos"}</button>
-                    <button type="button" aria-label={`Apagar a página ${i + 1}`} onClick={() => setPaginas((a) => a.filter((x) => x.id !== p.id))} className="grid min-h-11 w-11 place-items-center rounded-xl border border-erro/40 text-erro"><Icone nome="lixo" tam={20} /></button>
+                    <button type="button" aria-label={t(`Ajustar os cantos da página ${i + 1}`)} onClick={() => setEditando(p.id)} className="min-h-11 rounded-xl border border-borda px-2 text-sm font-medium">{t(p.cantos ? "Cantos ✓" : "Cantos")}</button>
+                    <button type="button" aria-label={t(`Apagar a página ${i + 1}`)} onClick={() => setPaginas((a) => a.filter((x) => x.id !== p.id))} className="grid min-h-11 w-11 place-items-center rounded-xl border border-erro/40 text-erro"><Icone nome="lixo" tam={20} /></button>
                   </div>
                 </li>
               ))}
             </ul>
-            <div className="flex min-h-11 items-center justify-between gap-3"><span className="text-sm font-medium">Recortar as bordas do papel</span><Interruptor ligado={recortar} aoMudar={setRecortar} rotulo="Recortar as bordas do papel" /></div>
-            <div><span className="mb-2 block text-sm font-medium">Visual das páginas</span><Opcoes valor={filtro} opcoes={FILTROS} aoMudar={setFiltro} rotulo="Visual das páginas" /><p className="mt-2 text-xs text-suave">{FILTROS.find((f) => f.id === filtro)?.texto}</p></div>
-            {modo !== "cartao" && <div><span className="mb-2 block text-sm font-medium">Tamanho da página do PDF</span><Opcoes valor={formato} opcoes={[{ id: "a4", nome: "A4" }, { id: "imagem", nome: "Do tamanho da foto" }]} aoMudar={setFormato} rotulo="Tamanho da página do PDF" /></div>}
-            <label className="block"><span className="mb-1.5 block text-sm font-medium">Nome do arquivo</span><input className={CAMPO} value={nome} onChange={(e) => { setNome(e.target.value); setNomeMexido(true); }} autoComplete="off" />{pesquisavel && modo !== "cartao" && !nomeMexido && <span className="mt-1 block text-xs text-suave">Com o texto pesquisável ligado, o nome sai do título lido no papel (se você não mudar aqui).</span>}</label>
-            {modo !== "cartao" && <div><span className="mb-2 block text-sm font-medium">Idioma do texto no papel</span><Opcoes valor={idioma} opcoes={IDIOMAS} aoMudar={setIdioma} rotulo="Idioma do texto no papel" /><p className="mt-2 text-xs text-suave">Vale para o PDF pesquisável e para Extrair texto. Tudo é lido no aparelho.</p></div>}
-            {modo !== "cartao" && <div className="flex min-h-11 items-center justify-between gap-3"><span className="text-sm font-medium">PDF pesquisável <span className="block text-xs font-normal text-suave">Dá para buscar palavras no PDF. Leva alguns segundos a mais.</span></span><Interruptor ligado={pesquisavel} aoMudar={setPesquisavel} rotulo="PDF pesquisável" /></div>}
-            <Botao className="w-full" disabled={!!ocupado || !!lendo} onClick={() => void extrairTexto()}>Extrair texto das páginas</Botao>
+            <div className="flex min-h-11 items-center justify-between gap-3"><span className="text-sm font-medium">{t("Recortar as bordas do papel")}</span><Interruptor ligado={recortar} aoMudar={setRecortar} rotulo={t("Recortar as bordas do papel")} /></div>
+            <div><span className="mb-2 block text-sm font-medium">{t("Visual das páginas")}</span><Opcoes valor={filtro} opcoes={FILTROS} aoMudar={setFiltro} rotulo="Visual das páginas" /><p className="mt-2 text-xs text-suave">{t(FILTROS.find((f) => f.id === filtro)?.texto ?? "")}</p></div>
+            {modo !== "cartao" && <div><span className="mb-2 block text-sm font-medium">{t("Tamanho da página do PDF")}</span><Opcoes valor={formato} opcoes={[{ id: "a4", nome: "A4" }, { id: "imagem", nome: "Do tamanho da foto" }]} aoMudar={setFormato} rotulo="Tamanho da página do PDF" /></div>}
+            <label className="block"><span className="mb-1.5 block text-sm font-medium">{t("Nome do arquivo")}</span><input className={CAMPO} value={nome} onChange={(e) => { setNome(e.target.value); setNomeMexido(true); }} autoComplete="off" />{pesquisavel && modo !== "cartao" && !nomeMexido && <span className="mt-1 block text-xs text-suave">{t("Com o texto pesquisável ligado, o nome sai do título lido no papel (se você não mudar aqui).")}</span>}</label>
+            {modo !== "cartao" && <div><span className="mb-2 block text-sm font-medium">{t("Idioma do texto no papel")}</span><Opcoes valor={idioma} opcoes={IDIOMAS} aoMudar={setIdioma} rotulo="Idioma do texto no papel" /><p className="mt-2 text-xs text-suave">{t("Vale para o PDF pesquisável e para Extrair texto. Tudo é lido no aparelho.")}</p></div>}
+            {modo !== "cartao" && <div className="flex min-h-11 items-center justify-between gap-3"><span className="text-sm font-medium">{t("PDF pesquisável")} <span className="block text-xs font-normal text-suave">{t("Dá para buscar palavras no PDF. Leva alguns segundos a mais.")}</span></span><Interruptor ligado={pesquisavel} aoMudar={setPesquisavel} rotulo={t("PDF pesquisável")} /></div>}
+            <Botao className="w-full" disabled={!!ocupado || !!lendo} onClick={() => void extrairTexto()}>{t("Extrair texto das páginas")}</Botao>
             {lendo && <EmAndamento texto={lendo} aoCancelar={podeCancelar ? () => cancelar.current?.abort() : undefined} />}
-            <Botao variante="primario" className="w-full" disabled={!!ocupado || !!lendo} onClick={() => void gerar()}>{modo === "cartao" ? `Gerar PDF do cartão` : `Gerar PDF · ${rotuloDePaginas(paginas.length)}`}</Botao>
+            <Botao variante="primario" className="w-full" disabled={!!ocupado || !!lendo} onClick={() => void gerar()}>{t(modo === "cartao" ? "Gerar PDF do cartão" : `Gerar PDF · ${rotuloDePaginas(paginas.length)}`)}</Botao>
           </div>
         </Cartao>
       )}
 
       {pronto && (
         <Cartao>
-          <h3 className="text-base font-bold">Pronto</h3>
-          <p className="mt-1 text-sm text-suave">{pronto.nome} · {tamanho(pronto.dados.length)}. Também ficou guardado em Recentes.</p>
+          <h3 className="text-base font-bold">{t("Pronto")}</h3>
+          <p className="mt-1 text-sm text-suave">{pronto.nome} · {tamanho(pronto.dados.length)}. {t("Também ficou guardado em Recentes.")}</p>
           <div className="mt-3 flex flex-wrap gap-3">
-            <Botao onClick={() => setVerPdf({ nome: pronto.nome, dados: pronto.dados })}><Icone nome="documentos" tam={18} />Ver o PDF</Botao>
-            <Botao variante="primario" onClick={() => void salvar(pronto.dados, pronto.nome)}><Icone nome="salvar" tam={18} />Salvar</Botao>
-            {saida.compartilhar && <Botao onClick={() => void compartilhar(pronto.dados, pronto.nome)}><Icone nome="compartilhar" tam={18} />Compartilhar</Botao>}
-            <Botao onClick={() => setPronto(null)}>Nova digitalização</Botao>
+            <Botao onClick={() => setVerPdf({ nome: pronto.nome, dados: pronto.dados })}><Icone nome="documentos" tam={18} />{t("Ver o PDF")}</Botao>
+            <Botao variante="primario" onClick={() => void salvar(pronto.dados, pronto.nome)}><Icone nome="salvar" tam={18} />{t("Salvar")}</Botao>
+            {saida.compartilhar && <Botao onClick={() => void compartilhar(pronto.dados, pronto.nome)}><Icone nome="compartilhar" tam={18} />{t("Compartilhar")}</Botao>}
+            <Botao onClick={() => setPronto(null)}>{t("Nova digitalização")}</Botao>
           </div>
         </Cartao>
       )}
       {texto && (
-        <Cartao titulo={`Texto extraído · ${contarPalavras(texto.valor)} palavras`} acao={<Botao className="min-h-9 px-3" onClick={() => setTexto(null)}>Fechar</Botao>}>
-          <textarea aria-label="Texto extraído" className={`${CAMPO} min-h-56 py-2 leading-relaxed`} value={texto.valor} onChange={(e) => setTexto({ ...texto, valor: e.target.value })} />
-          <p className="mt-2 text-xs text-suave">Confira antes de usar: o leitor pode errar letras em fotos tortas ou com pouca luz. Você pode corrigir aqui mesmo.</p>
+        <Cartao titulo={t(`Texto extraído · ${contarPalavras(texto.valor)} palavras`)} acao={<Botao className="min-h-9 px-3" onClick={() => setTexto(null)}>{t("Fechar")}</Botao>}>
+          <textarea aria-label={t("Texto extraído")} className={`${CAMPO} min-h-56 py-2 leading-relaxed`} value={texto.valor} onChange={(e) => setTexto({ ...texto, valor: e.target.value })} />
+          <p className="mt-2 text-xs text-suave">{t("Confira antes de usar: o leitor pode errar letras em fotos tortas ou com pouca luz. Você pode corrigir aqui mesmo.")}</p>
           <div className="mt-3 flex flex-wrap gap-3">
-            <Botao variante="primario" onClick={() => void copiarTexto()}>Copiar</Botao>
-            <Botao onClick={() => void salvar(new TextEncoder().encode(texto.valor), texto.nome, "text/plain")}><Icone nome="salvar" tam={18} />Salvar .txt</Botao>
-            {saida.compartilhar && <Botao onClick={() => void compartilhar(new TextEncoder().encode(texto.valor), texto.nome, "text/plain")}><Icone nome="compartilhar" tam={18} />Compartilhar</Botao>}
+            <Botao variante="primario" onClick={() => void copiarTexto()}>{t("Copiar")}</Botao>
+            <Botao onClick={() => void salvar(new TextEncoder().encode(texto.valor), texto.nome, "text/plain")}><Icone nome="salvar" tam={18} />{t("Salvar .txt")}</Botao>
+            {saida.compartilhar && <Botao onClick={() => void compartilhar(new TextEncoder().encode(texto.valor), texto.nome, "text/plain")}><Icone nome="compartilhar" tam={18} />{t("Compartilhar")}</Botao>}
           </div>
         </Cartao>
       )}
@@ -290,35 +294,35 @@ export function Scanner({ saida }: { saida: SaidaPdf }) {
       )}
       {vendo && paginas.find((p) => p.id === vendo) && (() => {
         const i = paginas.findIndex((p) => p.id === vendo), p = paginas[i];
-        return <PreviaDaPagina titulo={modo === "cartao" ? (i === 0 ? "Frente" : "Verso") : `Página ${i + 1} de ${paginas.length}`} origem={p.origem} filtro={filtro} giro={p.giro} recortar={recortar} cantos={p.cantos} aoFechar={() => setVendo("")} />;
+        return <PreviaDaPagina titulo={modo === "cartao" ? t(i === 0 ? "Frente" : "Verso") : t(`Página ${i + 1} de ${paginas.length}`)} origem={p.origem} filtro={filtro} giro={p.giro} recortar={recortar} cantos={p.cantos} aoFechar={() => setVendo("")} />;
       })()}
       {verPdf && (
         <VerPdf titulo={verPdf.nome} dados={verPdf.dados} aoFechar={() => setVerPdf(null)} rodape={<>
-          <Botao variante="primario" onClick={() => void salvar(verPdf.dados, verPdf.nome)}><Icone nome="salvar" tam={18} />Salvar</Botao>
-          {saida.compartilhar && <Botao onClick={() => void compartilhar(verPdf.dados, verPdf.nome)}><Icone nome="compartilhar" tam={18} />Compartilhar</Botao>}
+          <Botao variante="primario" onClick={() => void salvar(verPdf.dados, verPdf.nome)}><Icone nome="salvar" tam={18} />{t("Salvar")}</Botao>
+          {saida.compartilhar && <Botao onClick={() => void compartilhar(verPdf.dados, verPdf.nome)}><Icone nome="compartilhar" tam={18} />{t("Compartilhar")}</Botao>}
         </>} />
       )}
-      <Cartao titulo="Recentes">
-        {recentes.length > 0 && <label className="mb-3 block"><span className="sr-only">Buscar nos recentes</span><input type="search" className={CAMPO} placeholder="Buscar pelo nome ou pelo texto do papel" value={busca} onChange={(e) => setBusca(e.target.value)} autoComplete="off" /></label>}
-        {recentes.length === 0 ? <p className="text-sm text-suave">Os PDFs que você digitalizar aparecem aqui, guardados só neste aparelho.</p> : resultados.length === 0 ? <p role="status" className="text-sm text-suave">Nada achado para “{busca.trim()}”. A busca pelo texto só vale para PDFs feitos com o PDF pesquisável ligado.</p> : (
-          <ul aria-label="Digitalizações recentes" className="space-y-3">
+      <Cartao titulo={t("Recentes")}>
+        {recentes.length > 0 && <label className="mb-3 block"><span className="sr-only">{t("Buscar nos recentes")}</span><input type="search" className={CAMPO} placeholder={t("Buscar pelo nome ou pelo texto do papel")} value={busca} onChange={(e) => setBusca(e.target.value)} autoComplete="off" /></label>}
+        {recentes.length === 0 ? <p className="text-sm text-suave">{t("Os PDFs que você digitalizar aparecem aqui, guardados só neste aparelho.")}</p> : resultados.length === 0 ? <p role="status" className="text-sm text-suave">Nada achado para “{busca.trim()}”. A busca pelo texto só vale para PDFs feitos com o PDF pesquisável ligado.</p> : (
+          <ul aria-label={t("Digitalizações recentes")} className="space-y-3">
             {resultados.map(({ recente: r, trecho }) => (
               <li key={r.id} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-2.5">
-                <button type="button" aria-label={`Abrir ${r.nome}`} onClick={() => void abrirRecente(r)} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left">
+                <button type="button" aria-label={t(`Abrir ${r.nome}`)} onClick={() => void abrirRecente(r)} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left">
                   <span className="grid h-16 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-black/30">{r.miniatura ? <img src={r.miniatura} alt="" className="h-full w-full object-cover" /> : <Icone nome="documentos" tam={22} />}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold">{r.nome}</span>
-                    <span className="block text-xs text-suave">{rotuloDePaginas(r.paginas)} · {rotuloDaData(r.criado, agora)} · {tamanho(r.bytes)}</span>
+                    <span className="block text-xs text-suave">{t(rotuloDePaginas(r.paginas))} · {t(rotuloDaData(r.criado, agora))} · {tamanho(r.bytes)}</span>
                     {trecho && <span className="block truncate text-xs text-texto">{trecho}</span>}
-                    <span className="block text-xs text-neon">Toque para ver</span>
+                    <span className="block text-xs text-neon">{t("Toque para ver")}</span>
                   </span>
                 </button>
                 <div className="flex shrink-0 gap-1.5">
-                  {saida.compartilhar && <button type="button" aria-label={`Compartilhar ${r.nome}`} onClick={() => void dosRecentes(r, "compartilhar")} className="grid size-11 place-items-center rounded-xl border border-borda"><Icone nome="compartilhar" tam={19} /></button>}
-                  <button type="button" aria-label={`Salvar ${r.nome}`} onClick={() => void dosRecentes(r, "salvar")} className="grid size-11 place-items-center rounded-xl border border-borda"><Icone nome="salvar" tam={19} /></button>
+                  {saida.compartilhar && <button type="button" aria-label={t(`Compartilhar ${r.nome}`)} onClick={() => void dosRecentes(r, "compartilhar")} className="grid size-11 place-items-center rounded-xl border border-borda"><Icone nome="compartilhar" tam={19} /></button>}
+                  <button type="button" aria-label={t(`Salvar ${r.nome}`)} onClick={() => void dosRecentes(r, "salvar")} className="grid size-11 place-items-center rounded-xl border border-borda"><Icone nome="salvar" tam={19} /></button>
                   {apagando === r.id
-                    ? <button type="button" onClick={() => { setApagando(""); void apagar(r.id).then(setRecentes); }} className="min-h-11 rounded-xl border border-erro bg-erro/15 px-3 text-xs font-bold text-erro">Apagar mesmo?</button>
-                    : <button type="button" aria-label={`Apagar ${r.nome}`} onClick={() => setApagando(r.id)} className="grid size-11 place-items-center rounded-xl border border-erro/40 text-erro"><Icone nome="lixo" tam={19} /></button>}
+                    ? <button type="button" onClick={() => { setApagando(""); void apagar(r.id).then(setRecentes); }} className="min-h-11 rounded-xl border border-erro bg-erro/15 px-3 text-xs font-bold text-erro">{t("Apagar mesmo?")}</button>
+                    : <button type="button" aria-label={t(`Apagar ${r.nome}`)} onClick={() => setApagando(r.id)} className="grid size-11 place-items-center rounded-xl border border-erro/40 text-erro"><Icone nome="lixo" tam={19} /></button>}
                 </div>
               </li>
             ))}

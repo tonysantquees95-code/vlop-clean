@@ -1,6 +1,7 @@
 import { agruparNucleos, frequencia, identificarChipset } from "../chipset";
 import type { Diagnostico } from "../ponte";
 import { Barra, Cartao, Grafico } from "../ui";
+import { useT } from "../i18n";
 
 /** Chip desenhado no estilo de ícones do app (traço do tema); a cor vem do fabricante. Não é logotipo de marca. */
 function DesenhoDoChip({ cor }: { cor: string }) {
@@ -16,6 +17,7 @@ function DesenhoDoChip({ cor }: { cor: string }) {
 
 /** Cartão do chipset (como nos monitores de hardware): quem é, carga e frequência agora, e cada núcleo por grupo de potência. */
 export function CartaoChipset({ d, historico }: { d: Diagnostico; historico: number[] }) {
+  const t = useT();
   const c = identificarChipset(d);
   const grupos = agruparNucleos(d.chipset?.nucleos);
   const atuais = grupos.flatMap((g) => g.nucleos.map((n) => n.atual_mhz)).filter((x) => x > 0);
@@ -28,11 +30,11 @@ export function CartaoChipset({ d, historico }: { d: Diagnostico; historico: num
           <div className="text-[11px] uppercase tracking-[0.16em] text-suave">{c.fabricante}</div>
           <div className="text-base font-bold leading-tight">{c.nome}</div>
           {c.modelo && <div className="num text-[11px] text-suave">{c.modelo}</div>}
-          <div className="text-[11px] text-suave">{d.cpu_nucleos} núcleos</div>
+          <div className="text-[11px] text-suave">{t(`${d.cpu_nucleos} núcleos`)}</div>
         </div>
         <div className="min-w-0 p-3">
           <div className="flex items-baseline justify-between gap-2">
-            <div><div className="text-[11px] uppercase tracking-[0.16em] text-suave">Carga da CPU</div>{maiorAgora > 0 && <div className="num text-xs text-neon">{frequencia(maiorAgora)}</div>}</div>
+            <div><div className="text-[11px] uppercase tracking-[0.16em] text-suave">{t("Carga da CPU")}</div>{maiorAgora > 0 && <div className="num text-xs text-neon">{frequencia(maiorAgora)}</div>}</div>
             <div className="num text-2xl font-semibold">{Math.round(d.cpu_uso)}%</div>
           </div>
           <div className="mt-1"><Grafico series={[{ nome: "CPU", cor: "var(--color-neon)", valores: historico }]} altura={64} /></div>
@@ -40,19 +42,19 @@ export function CartaoChipset({ d, historico }: { d: Diagnostico; historico: num
       </div>
       {grupos.length > 0 && (
         <div className="space-y-3 border-t border-borda p-3">
-          <div className="text-[11px] uppercase tracking-[0.16em] text-suave">Frequência dos núcleos</div>
+          <div className="text-[11px] uppercase tracking-[0.16em] text-suave">{t("Frequência dos núcleos")}</div>
           {grupos.map((g) => (
             <div key={g.max_mhz}>
-              <div className="mb-1 flex items-baseline justify-between text-xs"><span className="font-medium">{g.rotulo}{g.nucleos.length > 1 ? ` ×${g.nucleos.length}` : ""}</span><span className="num text-suave">até {frequencia(g.max_mhz)}</span></div>
+              <div className="mb-1 flex items-baseline justify-between text-xs"><span className="font-medium">{t(g.rotulo)}{g.nucleos.length > 1 ? ` ×${g.nucleos.length}` : ""}</span><span className="num text-suave">{t("até")} {frequencia(g.max_mhz)}</span></div>
               <ul className="space-y-1.5">
                 {g.nucleos.map((n) => {
                   const pct = n.max_mhz ? Math.min(100, (n.atual_mhz / n.max_mhz) * 100) : 0;
                   return (
                     <li key={n.n} className="grid grid-cols-[4.6rem_minmax(0,1fr)_2.6rem_4.6rem] items-center gap-2 text-xs">
-                      <span className="whitespace-nowrap text-suave">Núcleo {n.n}</span>
-                      <Barra valor={pct} rotulo={`Núcleo ${n.n}`} />
+                      <span className="whitespace-nowrap text-suave">{t(`Núcleo ${n.n}`)}</span>
+                      <Barra valor={pct} rotulo={t(`Núcleo ${n.n}`)} />
                       <span className="num text-right text-suave">{n.atual_mhz > 0 ? `${Math.round(pct)}%` : "—"}</span>
-                      <span className="num whitespace-nowrap text-right">{n.atual_mhz > 0 ? frequencia(n.atual_mhz) : "parado"}</span>
+                      <span className="num whitespace-nowrap text-right">{n.atual_mhz > 0 ? frequencia(n.atual_mhz) : t("parado")}</span>
                     </li>
                   );
                 })}
