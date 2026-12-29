@@ -46,7 +46,7 @@ pub fn executar(comando: &str, args: &Value) -> Result<Value, String> {
         "alvos_limpeza" => para(limpeza::alvos_padrao().into_iter().map(|a| json!({"id": a.id, "rotulo": a.rotulo, "pasta": a.pasta})).collect::<Vec<_>>()),
         "planejar_limpeza" => {
             let p = limpeza::planejar(&alvos_escolhidos(args), agora);
-            Ok(json!({"total_bytes": p.total_bytes, "arquivos": p.itens.len(), "por_alvo": p.por_alvo}))
+            Ok(json!({"total_bytes": p.total_bytes, "arquivos": p.itens.len(), "por_alvo": p.por_alvo, "itens": p.itens}))
         }
         "executar_limpeza" => {
             let alvos = alvos_escolhidos(args);
@@ -227,6 +227,7 @@ mod testes {
     #[test]
     fn diagnostico_e_planejamento_funcionam() {
         assert!(executar("diagnostico", &json!({"processos": 3})).unwrap()["memoria"]["total"].as_u64().unwrap() > 0);
-        assert!(executar("planejar_limpeza", &json!({"alvos": ["inexistente"]})).unwrap()["arquivos"] == 0);
+        let plano = executar("planejar_limpeza", &json!({"alvos": ["inexistente"]})).unwrap();
+        assert!(plano["arquivos"] == 0 && plano["itens"].as_array().unwrap().is_empty());
     }
 }
