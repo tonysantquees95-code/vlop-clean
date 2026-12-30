@@ -2,7 +2,8 @@
 // t('texto em PT') devolve o EN quando o idioma é inglês; sem tradução cadastrada,
 // devolve o próprio texto em PT (nunca quebra a tela). O seletor fica nos Ajustes
 // (e, discreto, na apresentação e no login, para o testador de fora achar o inglês
-// antes de entrar). A escolha fica guardada neste aparelho.
+// antes de entrar). A escolha fica guardada neste aparelho; ?lang=en no
+// endereço também vale (e fica guardado), para link de testador de fora.
 
 export type Lang = "pt" | "en";
 
@@ -13,10 +14,23 @@ let atual: Lang | null = null;
 export function idiomaAtual(): Lang {
   if (atual) return atual;
   try {
+    const pedido = new URLSearchParams(location.search).get("lang")?.toLowerCase();
+    if (pedido?.startsWith("en") || pedido?.startsWith("pt")) {
+      atual = pedido.startsWith("en") ? "en" : "pt";
+      try { localStorage.setItem(CHAVE, atual); } catch { /* preferência é melhoria */ }
+      try { document.documentElement.lang = atual === "en" ? "en" : "pt-BR"; } catch { /* ok */ }
+      return atual;
+    }
+  } catch { /* sem endereço (teste) */ }
+  try {
     const bruto = localStorage.getItem(CHAVE);
-    if (bruto === "en" || bruto === "pt") { atual = bruto; return atual; }
+    if (bruto === "en" || bruto === "pt") {
+      atual = bruto;
+      try { document.documentElement.lang = atual === "en" ? "en" : "pt-BR"; } catch { /* ok */ }
+      return atual;
+    }
   } catch { /* sem armazenamento */ }
-  atual = "pt"; // padrão; inglês só pelo seletor
+  atual = "pt"; // padrão; inglês só pelo seletor ou ?lang=en
   return atual;
 }
 
@@ -47,6 +61,9 @@ export function traduzir(lang: Lang, pt: string): string {
 
 /** Frases com número/nome no meio, que o dicionário exato não pega. */
 const MODELOS: [RegExp, string][] = [
+  [/^Downloads de hoje: (\d+) de (\d+)$/, "Downloads today: $1 of $2"],
+  [/^Você usou os (\d+) downloads de hoje$/, "You've used today's $1 downloads"],
+  [/^Ir para o banner (\d+)$/, "Go to banner $1"],
   [/^O disco (.+) está ficando cheio\.$/, "Disk $1 is getting full."],
   [/^Salvo: (.+)$/, "Saved: $1"],
   [/^Trabalhando… (\d+) de (\d+)$/, "Working… $1 of $2"],
@@ -617,4 +634,98 @@ const EN: Record<string, string> = {
   "Recuperar o cofre": "Recover the vault", "Cofre trancado": "Vault locked",
   "Editar item": "Edit item", "Novo item": "New item", "Segurança do cofre": "Vault security",
   "(sem nome)": "(no name)",
+
+  // PDFácil web: casca (cabeçalho, ajuda de instalação, sobre, rodapé, título)
+  "PDFácil, início": "PDFácil, home",
+  "Grátis · Seus arquivos não saem do aparelho": "Free · Your files never leave your device",
+  "Colocar na tela inicial": "Add to home screen",
+  "No iPhone ou iPad:": "On iPhone or iPad:",
+  "toque no botão de compartilhar do Safari (o quadrado com a seta) e escolha":
+    "tap Safari's share button (the square with the arrow) and choose",
+  "Adicionar à Tela de Início": "Add to Home Screen",
+  "No celular Android:": "On an Android phone:",
+  "abra o menu do navegador (os três pontinhos) e toque em":
+    "open the browser menu (the three dots) and tap",
+  "Instalar app": "Install app", "ou": "or",
+  "Adicionar à tela inicial": "Add to home screen",
+  "No computador:": "On a computer:",
+  "no Chrome ou Edge, clique no ícone de instalar no canto direito da barra de endereço.":
+    "in Chrome or Edge, click the install icon at the right end of the address bar.",
+  "Depois disso o PDFácil abre com um toque, como um aplicativo, e funciona até sem internet.":
+    "After that, PDFácil opens with one tap, like an app, and even works offline.",
+  "Todas as ferramentas de PDF, Word e Excel. Grátis.": "Every PDF, Word and Excel tool. Free.",
+  "Junte, divida, comprima, converta, proteja e edite. Tudo é feito no seu próprio aparelho: nenhum arquivo é enviado para a internet.":
+    "Merge, split, compress, convert, protect and edit. Everything is done on your own device: no file is ever uploaded to the internet.",
+  "PDFácil é da": "PDFácil is made by",
+  ". Quem usa o Vlop Clean no celular ou no Windows já tem estas ferramentas dentro do app.":
+    ". If you use Vlop Clean on your phone or on Windows, you already have these tools inside the app.",
+  " grátis: PDFácil": " free: PDFácil",
+  "PDFácil: juntar, dividir, comprimir e converter PDF, Word e Excel grátis":
+    "PDFácil: merge, split, compress and convert PDF, Word and Excel for free",
+  "O que é o PDFácil": "What PDFácil is",
+  "Uma caixa de ferramentas completa para documentos: juntar, dividir, assinar, preencher formulários, comparar versões, comprimir, girar, numerar, proteger com senha, e converter entre PDF, Word, Excel e imagens. Feita pela Vetorial Tech e sempre gratuita.":
+    "A complete toolbox for documents: merge, split, sign, fill in forms, compare versions, compress, rotate, number pages, password-protect, and convert between PDF, Word, Excel and images. Made by Vetorial Tech and always free.",
+  "Grátis com o Vetorial ID": "Free with Vetorial ID",
+  "Use e baixe à vontade, sem limite. Para baixar, entre com o Vetorial ID (grátis, leva um minuto).":
+    "Use and download as much as you want, with no limits. To download, sign in with Vetorial ID (free, takes a minute).",
+  "Seus arquivos ficam com você": "Your files stay with you",
+  "A conversão acontece no seu celular ou computador. Nada é enviado para um servidor, por isso serve até para documentos pessoais.":
+    "Conversion happens on your phone or computer. Nothing is sent to a server, so it works even for personal documents.",
+  "Do jeito que você usa": "Works the way you do",
+  "Veja as páginas, escolha as que quer, converta entre PDF, Word e Excel e salve ou compartilhe na hora.":
+    "Preview the pages, pick the ones you want, convert between PDF, Word and Excel, and save or share right away.",
+  "Vira um aplicativo": "Becomes an app",
+  "Coloque na tela inicial do celular ou do computador e abra com um toque, até sem internet.":
+    "Add it to your phone or computer home screen and open it with one tap, even offline.",
+  "Gostou? No app do Vlop Clean tem mais": "Like it? The Vlop Clean app has more",
+  "Todas estas ferramentas já vêm dentro do Vlop Clean para Android e Windows, e lá você ainda tem o scanner de papéis (tira foto e vira PDF, com texto pesquisável), o leitor de PDF, Word e Excel com anotações, o limpador do aparelho e o cofre de senhas.":
+    "All these tools already come inside Vlop Clean for Android and Windows, and there you also get the paper scanner (take a photo and it becomes a PDF, with searchable text), the PDF, Word and Excel reader with annotations, the device cleaner and the password vault.",
+  "Conhecer o Vlop Clean": "Meet Vlop Clean",
+  "Conheça a suíte Vetorial Tech": "Meet the Vetorial Tech suite",
+  "O PDFácil é só o começo. Experimente os outros apps: o 15 Browser e o Vyntenial também são grátis.":
+    "PDFácil is just the beginning. Try the other apps: 15 Browser and Vyntenial are free too.",
+
+  // PDFácil web: portão do Vetorial ID (janela de entrar / limite / erro)
+  "A janela do Vetorial ID foi fechada antes de terminar. Toque em Entrar para tentar de novo.":
+    "The Vetorial ID window was closed before finishing. Tap Sign in to try again.",
+  "Não consegui confirmar o login. Tente de novo.": "I couldn't confirm your sign-in. Try again.",
+  "Entre para baixar": "Sign in to download",
+  "Quase lá! Seu arquivo está pronto.": "Almost there! Your file is ready.",
+  "Entre com o seu": "Sign in with your",
+  " ou crie um agora, é grátis e leva um minuto. Assim a gente sabe quem usa o PDFácil e continua melhorando.":
+    " or create one now — it's free and takes a minute. That way we know who uses PDFácil and can keep improving it.",
+  "Até": "Up to", "Downloads sem limite": "Unlimited downloads", ", de graça": ", for free",
+  "Seus arquivos continuam só no seu aparelho": "Your files stay only on your device",
+  "Esperando você entrar…": "Waiting for you to sign in…",
+  "Entrar ou criar conta grátis": "Sign in or create a free account",
+  "Downloads de hoje": "Today's downloads",
+  "Eles voltam amanhã. Se você usa o PDFácil no dia a dia, o":
+    "They come back tomorrow. If you use PDFácil every day,",
+  " tem tudo isso dentro do app, sem limite, e mais ferramentas para o seu celular e computador.":
+    " has all of this inside the app, with no limits, plus more tools for your phone and computer.",
+  "Não deu para confirmar": "Couldn't confirm",
+  "Não consegui confirmar a sua conta": "I couldn't confirm your account",
+  "Entendi": "Got it",
+  "Não consegui confirmar a sua conta agora. Tente de novo.":
+    "I couldn't confirm your account right now. Try again.",
+  "Sem internet para confirmar a sua conta. Conecte-se e tente baixar de novo.":
+    "No internet connection to confirm your account. Connect and try downloading again.",
+
+  // PDFácil web: carrossel da suíte (aria; textos dos banners vêm de suite.ts e
+  // só traduzem se houver entrada — selos/botões genéricos prováveis abaixo)
+  "carrossel": "carousel",
+  "Banner anterior": "Previous banner", "Próximo banner": "Next banner",
+  "Escolher banner": "Choose banner",
+  "Grátis": "Free", "Teste grátis": "Free trial",
+  "Conhecer": "Learn more", "Baixar grátis": "Download free",
+  "Experimentar grátis": "Try it free",
+  "Android e Windows": "Android and Windows",
+  "Windows e Linux": "Windows and Linux",
+  "Android, Windows e Linux": "Android, Windows and Linux",
+  "Celular e computador": "Phone and computer",
+
+  // PDFácil web: botão de tema fixo (main.tsx)
+  "Trocar para o modo claro": "Switch to light mode",
+  "Trocar para o modo escuro": "Switch to dark mode",
+  "Modo claro": "Light mode", "Modo escuro": "Dark mode",
 };

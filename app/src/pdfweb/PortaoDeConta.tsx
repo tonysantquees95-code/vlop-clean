@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Botao } from "../ui";
+import { useT } from "../i18n";
 import { contarDownload, entrarComVetorialId, type Situacao } from "./contaPdf";
 import { SITE } from "./suite";
 
@@ -24,6 +25,7 @@ function Janela({ titulo, children, aoFechar }: { titulo: string; children: Reac
  * se acabaram os 10 downloads do dia, mostra o convite do Vlop Clean. Só resolve `true` quando o download pode sair.
  */
 export function usePortao(aoSituacao: (s: Situacao) => void): { liberar: () => Promise<boolean>; janela: ReactNode } {
+  const tr = useT();
   const [aberto, setAberto] = useState<Aberto | null>(null);
   const [entrando, setEntrando] = useState(false);
   const [msg, setMsg] = useState("");
@@ -57,35 +59,35 @@ export function usePortao(aoSituacao: (s: Situacao) => void): { liberar: () => P
 
   let janela: ReactNode = null;
   if (aberto?.tipo === "entrar") janela = (
-    <Janela titulo="Entre para baixar" aoFechar={() => aberto.fecha(false)}>
-      <h2 className="text-xl font-extrabold">Quase lá! Seu arquivo está pronto.</h2>
-      <p className="mt-2 text-sm text-suave">Entre com o seu <b>Vetorial ID</b> ou crie um agora, é grátis e leva um minuto. Assim a gente sabe quem usa o PDFácil e continua melhorando.</p>
+    <Janela titulo={tr("Entre para baixar")} aoFechar={() => aberto.fecha(false)}>
+      <h2 className="text-xl font-extrabold">{tr("Quase lá! Seu arquivo está pronto.")}</h2>
+      <p className="mt-2 text-sm text-suave">{tr("Entre com o seu")} <b>Vetorial ID</b>{tr(" ou crie um agora, é grátis e leva um minuto. Assim a gente sabe quem usa o PDFácil e continua melhorando.")}</p>
       <ul className="mt-3 space-y-1 text-sm text-suave">
-        <li>✓ Até <b className="text-texto">Downloads sem limite</b>, de graça</li>
-        <li>✓ Seus arquivos continuam só no seu aparelho</li>
+        <li>✓ {tr("Até")} <b className="text-texto">{tr("Downloads sem limite")}</b>{tr(", de graça")}</li>
+        <li>✓ {tr("Seus arquivos continuam só no seu aparelho")}</li>
       </ul>
-      {msg && <p role="alert" className="mt-3 text-sm text-aviso">{msg}</p>}
+      {msg && <p role="alert" className="mt-3 text-sm text-aviso">{tr(msg)}</p>}
       <div className="mt-4 grid gap-2">
-        <Botao variante="primario" disabled={entrando} onClick={() => void entrar()}>{entrando ? "Esperando você entrar…" : "Entrar ou criar conta grátis"}</Botao>
-        <Botao onClick={() => aberto.fecha(false)}>Agora não</Botao>
+        <Botao variante="primario" disabled={entrando} onClick={() => void entrar()}>{entrando ? tr("Esperando você entrar…") : tr("Entrar ou criar conta grátis")}</Botao>
+        <Botao onClick={() => aberto.fecha(false)}>{tr("Agora não")}</Botao>
       </div>
     </Janela>
   );
   if (aberto?.tipo === "limite") janela = (
-    <Janela titulo="Downloads de hoje" aoFechar={() => aberto.fecha(false)}>
-      <h2 className="text-xl font-extrabold">Você usou os {aberto.situacao?.limite ?? 10} downloads de hoje</h2>
-      <p className="mt-2 text-sm text-suave">Eles voltam amanhã. Se você usa o PDFácil no dia a dia, o <b>Vlop Clean</b> tem tudo isso dentro do app, sem limite, e mais ferramentas para o seu celular e computador.</p>
+    <Janela titulo={tr("Downloads de hoje")} aoFechar={() => aberto.fecha(false)}>
+      <h2 className="text-xl font-extrabold">{tr(`Você usou os ${aberto.situacao?.limite ?? 10} downloads de hoje`)}</h2>
+      <p className="mt-2 text-sm text-suave">{tr("Eles voltam amanhã. Se você usa o PDFácil no dia a dia, o")} <b>Vlop Clean</b>{tr(" tem tudo isso dentro do app, sem limite, e mais ferramentas para o seu celular e computador.")}</p>
       <div className="mt-4 grid gap-2">
-        <a href={`${SITE}/vindex`} className="btn-primario inline-flex min-h-11 items-center justify-center rounded-[var(--raio-botao,0.75rem)] bg-neon/90 px-4 text-sm font-medium text-fundo hover:bg-neon">Conhecer o Vlop Clean</a>
-        <Botao onClick={() => aberto.fecha(false)}>Fechar</Botao>
+        <a href={`${SITE}/vindex`} className="btn-primario inline-flex min-h-11 items-center justify-center rounded-[var(--raio-botao,0.75rem)] bg-neon/90 px-4 text-sm font-medium text-fundo hover:bg-neon">{tr("Conhecer o Vlop Clean")}</a>
+        <Botao onClick={() => aberto.fecha(false)}>{tr("Fechar")}</Botao>
       </div>
     </Janela>
   );
   if (aberto?.tipo === "erro") janela = (
-    <Janela titulo="Não deu para confirmar" aoFechar={() => aberto.fecha(false)}>
-      <h2 className="text-xl font-extrabold">Não consegui confirmar a sua conta</h2>
-      <p className="mt-2 text-sm text-suave">{aberto.mensagem}</p>
-      <div className="mt-4 grid gap-2"><Botao variante="primario" onClick={() => aberto.fecha(false)}>Entendi</Botao></div>
+    <Janela titulo={tr("Não deu para confirmar")} aoFechar={() => aberto.fecha(false)}>
+      <h2 className="text-xl font-extrabold">{tr("Não consegui confirmar a sua conta")}</h2>
+      <p className="mt-2 text-sm text-suave">{aberto.mensagem ? tr(aberto.mensagem) : null}</p>
+      <div className="mt-4 grid gap-2"><Botao variante="primario" onClick={() => aberto.fecha(false)}>{tr("Entendi")}</Botao></div>
     </Janela>
   );
   return { liberar, janela };

@@ -1,6 +1,7 @@
 // PDFácil na web: baixar pede o Vetorial ID (grátis) sem limite de downloads (o servidor só conta o uso).
 // O arquivo nunca sai do aparelho: o servidor só recebe "este ID fez mais um download".
 import { SERVIDOR } from "../conta.ts";
+import { idiomaAtual, t } from "../idioma";
 
 const CHAVE = "vindexpdf.token";
 const guardado = (): string => { try { return localStorage.getItem(CHAVE) ?? ""; } catch { return ""; } };
@@ -21,7 +22,7 @@ export const temLogin = (): boolean => !!(guardado() || doNavegador());
 export function entrarComVetorialId(): Promise<boolean> {
   return new Promise((resolve) => {
     const origem = new URL(SERVIDOR).origin;
-    const j = window.open(`${SERVIDOR}/id?plataforma=web&nome=${encodeURIComponent("PDFácil")}`, "vetorial-id", "width=460,height=720");
+    const j = window.open(`${SERVIDOR}/id?plataforma=web&nome=${encodeURIComponent("PDFácil")}${idiomaAtual() === "en" ? "&lang=en" : ""}`, "vetorial-id", "width=460,height=720");
     if (!j) return resolve(false);
     let feito = false;
     const fim = (ok: boolean) => { if (feito) return; feito = true; window.removeEventListener("message", ouvir); clearInterval(t); resolve(ok); };
@@ -49,10 +50,10 @@ export async function contarDownload(): Promise<Resultado> {
     const { status, corpo } = await pedir("POST", token);
     if (status === 401) { guardar(""); return { tipo: "entrar" }; }
     if (status === 429) return { tipo: "limite", situacao: comoSituacao(corpo) };
-    if (status !== 200) return { tipo: "erro", mensagem: String(corpo.error || "Não consegui confirmar a sua conta agora. Tente de novo.") };
+    if (status !== 200) return { tipo: "erro", mensagem: t(String(corpo.error || "Não consegui confirmar a sua conta agora. Tente de novo.")) };
     return { tipo: "liberado", situacao: comoSituacao(corpo) };
   } catch {
-    return { tipo: "erro", mensagem: "Sem internet para confirmar a sua conta. Conecte-se e tente baixar de novo." };
+    return { tipo: "erro", mensagem: t("Sem internet para confirmar a sua conta. Conecte-se e tente baixar de novo.") };
   }
 }
 
