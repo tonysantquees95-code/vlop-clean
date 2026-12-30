@@ -1,6 +1,7 @@
 // Anotações em PDF: caneta, marca-texto, texto e assinatura. Guardadas em frações da página (0 a 1, canto de cima à esquerda),
 // então valem em qualquer zoom; ao salvar viram desenho no próprio PDF (pdf-lib), sem apagar nada do original.
 import { PDFDocument, StandardFonts, rgb, LineCapStyle } from "pdf-lib";
+import { t as tx } from "../idioma.ts";
 
 export type Ponto = [number, number];
 export type Anotacao =
@@ -39,7 +40,7 @@ export function simplificar(pontos: Ponto[], minimo = 0.0015): Ponto[] {
 
 export async function salvarComAnotacoes(dados: Uint8Array, notas: Anotacao[]): Promise<Uint8Array> {
   let doc: PDFDocument;
-  try { doc = await PDFDocument.load(dados); } catch { throw new Error("Esse PDF é protegido ou está danificado e não pode receber anotações."); }
+  try { doc = await PDFDocument.load(dados); } catch { throw new Error(tx("Esse PDF é protegido ou está danificado e não pode receber anotações.")); }
   const fonte = await doc.embedFont(StandardFonts.Helvetica);
   const aceita = (c: string) => { try { fonte.encodeText(c); return true; } catch { return false; } };
   const paginas = doc.getPages();

@@ -11,6 +11,12 @@
 - Função nova: acrescente (ou ajuste) um passo em `TOUR`. Permissão nova: explique o porquê na tela de permissões ANTES de pedir. Mudou o texto dos termos: suba `VERSAO_DOS_TERMOS` (quem já usava vê só o aceite e depois as novidades). Os termos e o tour só podem citar o que o código faz.
 - A apresentação e os termos também ficam em Ajustes › Sobre o Vindex.
 
+## Português e inglês
+- Todo texto de tela passa por `t("...")` (ou `tf\`...${valor}...\`` quando tem valor no meio) de `app/src/idioma.ts` / `i18n.tsx`. A chave é a frase em português. O inglês fica em `idioma-telas.ts`; o das mensagens que vêm prontas do Java e do Rust, em `idioma-nativo.ts` (`{0}` = o que muda).
+- Texto fixo em lista fora de componente (temas, regras prontas, ferramentas) fica em português na lista e passa por `t` só ao mostrar, para trocar junto com o idioma. Nome que pode ter vindo da pessoa usa `tExato`.
+- `teste/idioma-telas.test.mjs` falha se faltar tradução ou se sobrar texto escrito direto na tela. Os cenários `en-*` do teste visual abrem as telas em inglês, conferem se cabem e se não sobrou português. Inglês curto.
+- Não compare mensagem traduzida para decidir nada (use código ou regex com as duas línguas).
+
 ## Teste visual das telas
 - `app/teste-visual/telas.mjs` (motor) + `config.mjs` (telas a visitar) — `npm run build && npm run test:visual` abre o app em 7 tamanhos (celular pequeno até janela do Windows) e confere se cada tela e janela cabe, não estoura para o lado e se todo botão dá para alcançar. Roda na publicação e guarda as fotos como artefato `fotos-das-telas`.
 - Tela ou janela nova: acrescente um cenário em `config.mjs`.

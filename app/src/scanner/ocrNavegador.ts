@@ -5,6 +5,7 @@ export interface Andamento { pagina: number; total: number; etapa: string; progr
 const base = (): string => new URL(`${(import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "./"}ocr`, document.baseURI).href.replace(/\/$/, "");
 
 import { palavrasDe, type Idioma, type Palavra } from "./ocr.ts";
+import { t, tf } from "../idioma.ts";
 export interface Lido { texto: string; palavras: Palavra[] }
 
 /** Lê o texto de cada imagem (canvas), na ordem. `aoAndamento` recebe a página atual e a etapa (carregando, lendo). */
@@ -36,7 +37,7 @@ export async function lerComPosicao(total: number, obter: (i: number) => Promise
   vigia.catch(() => undefined);
   const timer = setInterval(() => {
     if (sinal?.aborted) parar(new Error("cancelado"));
-    else if (Date.now() - ultimo > SEM_NOTICIA_MS) parar(new Error(`o leitor de texto não respondeu (parou em: ${etapa})`));
+    else if (Date.now() - ultimo > SEM_NOTICIA_MS) parar(new Error(tf`o leitor de texto não respondeu (parou em: ${t(etapa)})`));
   }, 1000);
   aoAndamento({ pagina: 1, total, etapa: "Preparando o leitor de texto", progresso: 0 });
   const criando = createWorker(idioma, 1, {

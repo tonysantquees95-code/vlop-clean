@@ -1,8 +1,8 @@
 // Hooks e seletor do idioma (o dicionário e a escolha guardada ficam em idioma.ts).
 import { useSyncExternalStore } from "react";
-import { assinar, definirIdioma, idiomaAtual, t, traduzir, type Lang } from "./idioma";
+import { assinar, definirIdioma, formatoLocal, idiomaAtual, t, tExato, tf, traduzir, type Lang } from "./idioma";
 
-export { definirIdioma, idiomaAtual, t, traduzir, type Lang };
+export { definirIdioma, formatoLocal, idiomaAtual, t, tExato, tf, traduzir, type Lang };
 
 /** Idioma atual, reagindo à troca no seletor (a tela inteira troca sem recarregar). */
 export function useIdioma(): Lang {

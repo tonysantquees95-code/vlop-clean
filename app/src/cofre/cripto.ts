@@ -4,6 +4,7 @@
 //   DEK ──AES-GCM──► a lista de itens
 // Trocar a senha só reembrulha a DEK (os itens não mudam), e a digital guarda a DEK no Keystore do Android.
 
+import { t as tx } from "../idioma.ts";
 export type TipoDeItem = "senha" | "cartao" | "nota" | "chave";
 export interface Item {
   id: string; tipo: TipoDeItem; titulo: string; usuario: string; segredo: string; url: string; notas: string;
@@ -92,7 +93,7 @@ export const visiveis = (l: Item[]): Item[] => l.filter((i) => !i.apagado);
 
 const lerItens = (b: Uint8Array): Item[] => {
   const j = JSON.parse(new TextDecoder().decode(b)) as { itens?: Item[] };
-  if (!Array.isArray(j.itens)) throw new ErroDoCofre("O cofre está num formato que não conheço.", "pacote");
+  if (!Array.isArray(j.itens)) throw new ErroDoCofre(tx("O cofre está num formato que não conheço."), "pacote");
   return j.itens;
 };
 const sobItens = (itens: Item[]): Uint8Array => new TextEncoder().encode(JSON.stringify({ itens }));
@@ -119,27 +120,27 @@ async function montar(dek: Uint8Array, itens: Item[], senha: string, codigo: str
 
 async function abrirCom(p: Pacote, dek: Uint8Array): Promise<Aberto> {
   try { return { dek, itens: lerItens(await decifrar(await chaveDe(dek), p.dados)) }; }
-  catch (e) { if (e instanceof ErroDoCofre) throw e; throw new ErroDoCofre("Não consegui abrir os dados do cofre.", "pacote"); }
+  catch (e) { if (e instanceof ErroDoCofre) throw e; throw new ErroDoCofre(tx("Não consegui abrir os dados do cofre."), "pacote"); }
 }
 
 export async function abrirComSenha(p: Pacote, senha: string): Promise<Aberto> {
   validar(p);
   let dek: Uint8Array;
   try { dek = await decifrar(await derivar(senha, deB64(p.senha.sal), p.senha.iter), p.senha); }
-  catch { throw new ErroDoCofre("Senha do cofre incorreta.", "senha"); }
+  catch { throw new ErroDoCofre(tx("Senha do cofre incorreta."), "senha"); }
   return abrirCom(p, dek);
 }
 export async function abrirComRecuperacao(p: Pacote, codigo: string): Promise<Aberto> {
   validar(p);
   let dek: Uint8Array;
   try { dek = await decifrar(await derivar(normalizarCodigo(codigo), deB64(p.recup.sal), p.recup.iter), p.recup); }
-  catch { throw new ErroDoCofre("Código de recuperação incorreto.", "recuperacao"); }
+  catch { throw new ErroDoCofre(tx("Código de recuperação incorreto."), "recuperacao"); }
   return abrirCom(p, dek);
 }
 /** Abre com a chave guardada no aparelho (digital, rosto ou padrão). */
 export async function abrirComChave(p: Pacote, dek: Uint8Array): Promise<Aberto> {
   validar(p);
-  try { return await abrirCom(p, dek); } catch { throw new ErroDoCofre("A chave deste aparelho não abre mais o cofre. Entre com a senha.", "chave"); }
+  try { return await abrirCom(p, dek); } catch { throw new ErroDoCofre(tx("A chave deste aparelho não abre mais o cofre. Entre com a senha."), "chave"); }
 }
 
 /** Gera o pacote novo com os itens atuais (mesma DEK, mesmos embrulhos). */
@@ -157,14 +158,14 @@ export async function novaRecuperacao(p: Pacote, dek: Uint8Array, op: Opcoes = {
 }
 
 function validar(p: Pacote): void {
-  if (!p || p.v !== 1 || !p.senha?.sal || !p.recup?.sal || !p.dados?.ct) throw new ErroDoCofre("O pacote do cofre está incompleto ou é de uma versão mais nova do Vlop Clean.", "pacote");
-  if (!(p.senha.iter >= 1000) || !(p.recup.iter >= 1000)) throw new ErroDoCofre("O pacote do cofre tem parâmetros inválidos.", "pacote");
+  if (!p || p.v !== 1 || !p.senha?.sal || !p.recup?.sal || !p.dados?.ct) throw new ErroDoCofre(tx("O pacote do cofre está incompleto ou é de uma versão mais nova do Vlop Clean."), "pacote");
+  if (!(p.senha.iter >= 1000) || !(p.recup.iter >= 1000)) throw new ErroDoCofre(tx("O pacote do cofre tem parâmetros inválidos."), "pacote");
 }
 
 // ---------------------------------------------------------------- texto que vai ao servidor
 export const empacotar = (p: Pacote): string => btoa(JSON.stringify(p));
 export function desempacotar(t: string): Pacote {
-  try { return JSON.parse(atob(t)) as Pacote; } catch { throw new ErroDoCofre("O pacote do cofre está corrompido.", "pacote"); }
+  try { return JSON.parse(atob(t)) as Pacote; } catch { throw new ErroDoCofre(tx("O pacote do cofre está corrompido."), "pacote"); }
 }
 
 // ---------------------------------------------------------------- gerador de senhas

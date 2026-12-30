@@ -1,5 +1,6 @@
 // Histórico dos testes de desempenho (guardado só neste aparelho) e a comparação com a vez anterior.
 import type { ResultadoTeste, TipoDeTeste } from "./ponte";
+import { t, tf, formatoLocal } from "./idioma.ts";
 
 export interface Medida { valor: number; quando: number }
 export type Historico = Partial<Record<TipoDeTeste, Medida[]>>;
@@ -12,7 +13,7 @@ export const TESTES: { id: TipoDeTeste; nome: string; texto: string; unidade: st
   { id: "armazenamento", nome: "Armazenamento", texto: "Grava 128 MB e apaga em seguida", unidade: "MB/s", casas: 0 },
 ];
 
-export const numero = (v: number, casas: number) => v.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
+export const numero = (v: number, casas: number) => v.toLocaleString(formatoLocal(), { minimumFractionDigits: casas, maximumFractionDigits: casas });
 
 export function lerHistorico(texto: string | null): Historico {
   const saida: Historico = {};
@@ -30,10 +31,10 @@ export const anotar = (h: Historico, r: ResultadoTeste, quando: number): Histori
 
 /** Diferença de até 10% é variação normal (calor, bateria, apps abertos). */
 export function comparar(atual: number, anterior: number | undefined): string {
-  if (!anterior) return "Primeira medida: faça de novo outro dia para comparar.";
+  if (!anterior) return t("Primeira medida: faça de novo outro dia para comparar.");
   const pct = Math.round(((atual - anterior) / anterior) * 100);
-  if (Math.abs(pct) <= 10) return "Parecido com a vez anterior (variação normal).";
-  return `${Math.abs(pct)}% ${pct > 0 ? "acima" : "abaixo"} da vez anterior.`;
+  if (Math.abs(pct) <= 10) return t("Parecido com a vez anterior (variação normal).");
+  return tf`${Math.abs(pct)}% ${pct > 0 ? t("acima") : t("abaixo")} da vez anterior.`;
 }
 
 export const carregar = (): Historico => { try { return lerHistorico(localStorage.getItem(CHAVE)); } catch { return {}; } };

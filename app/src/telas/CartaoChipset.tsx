@@ -28,7 +28,7 @@ export function CartaoChipset({ d, historico }: { d: Diagnostico; historico: num
         <div className="flex flex-col items-center justify-center gap-1 p-3 text-center" style={{ background: `linear-gradient(160deg, ${c.cor}33, transparent 75%)` }}>
           <DesenhoDoChip cor={c.cor} />
           <div className="text-[11px] uppercase tracking-[0.16em] text-suave">{c.fabricante}</div>
-          <div className="text-base font-bold leading-tight">{c.nome}</div>
+          <div className="text-base font-bold leading-tight">{t(c.nome)}</div>
           {c.modelo && <div className="num text-[11px] text-suave">{c.modelo}</div>}
           <div className="text-[11px] text-suave">{t(`${d.cpu_nucleos} núcleos`)}</div>
         </div>

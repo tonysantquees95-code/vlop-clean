@@ -2,7 +2,7 @@
 // A mesma barra serve de coluna fixa (tablet e computador) e de gaveta (celular). Cada app traz o próprio logo, ícones e cores.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./barra-suite.css";
-import { useT } from "./i18n";
+import { useT, t as tx } from "./i18n";
 
 export interface ItemDaBarra { id: string; rotulo: string; icone: ReactNode }
 export interface AtalhoDaBarra { rotulo: string; icone: ReactNode; fazer: () => void }
@@ -14,7 +14,7 @@ const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLo
 export function agrupar(itens: readonly ItemDaBarra[], grupos: readonly GrupoDaBarra[]): [string, ItemDaBarra[]][] {
   const usados = new Set(grupos.flatMap(([, ids]) => ids));
   const saida: [string, ItemDaBarra[]][] = grupos.map(([t, ids]) => [t, ids.flatMap((id) => itens.filter((i) => i.id === id))]);
-  saida.push(["Mais", itens.filter((i) => !usados.has(i.id))]); // título traduzido na exibição
+  saida.push([tx("Mais"), itens.filter((i) => !usados.has(i.id))]); // título traduzido na exibição
   return saida.filter(([, v]) => v.length);
 }
 

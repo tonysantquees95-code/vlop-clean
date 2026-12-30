@@ -1,4 +1,5 @@
 // Vetorial ID: login único (o mesmo da Mayvis AI), licença e limite de aparelhos vêm do servidor.
+import { t, tf } from "./idioma.ts";
 export const SERVIDOR = "https://venus-servidor.tonysantquees95.workers.dev";
 
 export interface Licenca { acesso: boolean; apps?: { vindex?: boolean; vortex?: boolean; vyntem?: boolean }; pacote?: string; fimDoTeste?: number; renovar?: boolean; emTeste?: boolean; diasDeTesteRestantes?: number; diasPagosRestantes?: number; plano?: string; selo?: string }
@@ -38,14 +39,14 @@ async function chamar<T>(metodo: string, caminho: string, corpo?: unknown, token
   try {
     r = await fetch(`${SERVIDOR}${caminho}`, { method: metodo, headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: corpo === undefined ? undefined : JSON.stringify(corpo), signal: AbortSignal.timeout(20000) });
   } catch {
-    throw new ErroConta("Sem conexão com o servidor. Confira a internet.");
+    throw new ErroConta(t("Sem conexão com o servidor. Confira a internet."));
   }
   const d = (await r.json().catch(() => ({}))) as Record<string, any>;
   if (!r.ok) {
     let limite: ErroDeLimite | null = null;
     if (d.codigo === "limite_simultaneo") limite = { tipo: "sessoes", itens: (d.ativas ?? []).map((a: any) => ({ id: a.sessao, titulo: `${a.nome} (${a.plataforma})` })) };
     if (d.codigo === "limite_dispositivos") limite = { tipo: "aparelhos", itens: (d.dispositivos ?? []).map((x: any) => ({ id: x.id, titulo: `${x.nome} (${x.plataforma})` })) };
-    throw new ErroConta(d.error || `Erro ${r.status}`, d.codigo || "", limite, r.status);
+    throw new ErroConta(d.error || tf`Erro ${r.status}`, d.codigo || "", limite, r.status);
   }
   return d as T;
 }

@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { Dialogo } from "./leitor/Dialogo";
 import { Icone } from "./icones";
+import { t } from "./i18n";
 
 /** Caixinha de escolha no visual do Vlop Clean, chamada de qualquer lugar. Devolve a posição escolhida, ou null se a pessoa fechar. */
 export function escolherNaLista(titulo: string, opcoes: string[]): Promise<number | null> {
@@ -22,7 +23,7 @@ export function escolherNaLista(titulo: string, opcoes: string[]): Promise<numbe
               <span className="text-neon"><Icone nome="arquivos" tam={20} /></span>{o}
             </button>
           ))}
-          <button onClick={() => fim(null)} className="min-h-11 rounded-xl text-sm text-suave hover:bg-white/5">Cancelar</button>
+          <button onClick={() => fim(null)} className="min-h-11 rounded-xl text-sm text-suave hover:bg-white/5">{t("Cancelar")}</button>
         </div>
       </Dialogo>
     );

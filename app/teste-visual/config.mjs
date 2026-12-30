@@ -1,6 +1,7 @@
 // Telas que o teste visual visita no Vlop Clean.
 import { readFileSync } from "node:fs";
 import * as ex from "./exemplos.mjs";
+import { traduzir } from "../src/idioma.ts";
 const src = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
 const TERMOS = src("apresentacao.ts").match(/VERSAO_DOS_TERMOS\s*=\s*(\d+)/)[1];
 const ABAS = [...src("App.tsx").match(/const ABAS[^=]*=\s*\[([\s\S]*?)\] as const/)[1].matchAll(/rotulo: "([^"]+)"/g)].map((m) => m[1]);
@@ -50,12 +51,28 @@ async function marcarDeTudo(p) {
 const aba = (p, nome) => editor(p).getByRole("navigation", { name: "Ferramentas do editor" }).getByRole("button", { name: nome }).click();
 /** Liga os dados de exemplo (como no Android) no modo demonstração. */
 const comoAndroid = async (p) => { await p.evaluate(() => localStorage.setItem("vindex.demo.android", "1")); await p.reload(); await p.waitForTimeout(1200); };
+/** No inglês, nenhum texto da tela pode ter ficado em português (nomes de exemplo e o seletor de idioma não contam). */
+async function soIngles(p) {
+  const achados = await p.evaluate(() => {
+    const pt = /[ãõç]|[a-z]ê[a-z]|\b(não|você|com|para|arquivos?|pastas?|senhas?|nenhum|seu|sua|seus|suas|dos|das|toque|escolha|abrir|salvar|apagar|tudo|uma|mais|agora|sem)\b/i;
+    const livre = /Português|Exemplo|exemplo|Vindex-Quarentena|C:\\|Clean PDF|captura|nota/;
+    const vistos = new Set();
+    const olhar = (t) => { const x = (t ?? "").replace(/\s+/g, " ").trim(); if (x && pt.test(x) && !livre.test(x)) vistos.add(x.slice(0, 90)); };
+    const anda = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (anda.nextNode()) { const e = anda.currentNode.parentElement; if (!e?.closest("script,style")) olhar(anda.currentNode.textContent); }
+    for (const e of document.querySelectorAll("[aria-label],[placeholder],[title],[alt]")) for (const a of ["aria-label", "placeholder", "title", "alt"]) olhar(e.getAttribute(a));
+    return [...vistos];
+  });
+  if (achados.length) throw new Error(`português na tela em inglês: ${achados.join(" | ")}`);
+}
+const EN = (pt) => traduzir("en", pt);
 const leitor = (p) => p.getByRole("region", { name: /^Leitor:/ });
 
 export default {
   porta: 4182,
   espera: 1500,
-  guardado: (modo) => modo === "primeira" ? {} : {
+  guardado: (modo) => modo === "primeira" ? {} : modo === "primeira-ingles" ? { "vindex.idioma": "en" } : {
+    ...(modo === "ingles" ? { "vindex.idioma": "en" } : {}),
     "vindex.tour": "1", "vindex.termos": modo === "termos-novos" ? "1" : TERMOS, "vindex.sessao": sessao, "vindex.permissoes.vistas2": "1",
     "vindex.novidades.vistas": modo === "atualizou" || modo === "termos-novos" ? "0" : "9999",
   },
@@ -331,5 +348,29 @@ export default {
       await p.getByRole("heading", { name: "Recentes" }).waitFor({ timeout: 10000 });
     }],
     ...ABAS.map((a) => [`aba-${a.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "")}`, "normal", async (p, ajuda) => { await ajuda.aba(p, a); }]),
+    // As mesmas telas em inglês: cabem no espaço e não sobra português.
+    ["en-primeira-abertura", "primeira-ingles", async (p) => { await soIngles(p); }],
+    ...ABAS.map((a) => [`en-aba-${a.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "")}`, "ingles", async (p, ajuda) => { await ajuda.aba(p, EN(a)); await soIngles(p); }]),
+    ...["Segurança", "Desempenho", "Desinstalar", "Descompactar", "Arquivos"].map((a) => [`en-android-${a.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "")}`, "ingles", async (p, ajuda) => { await comoAndroid(p); await ajuda.aba(p, EN(a)); await soIngles(p); }]),
+    ["en-verificar-tudo", "ingles", async (p, a) => { await comoAndroid(p); await a.aba(p, "Security"); await p.getByRole("button", { name: "Check everything" }).click(); await p.getByTestId("resultado-geral").waitFor({ timeout: 10000 }).catch(() => undefined); await p.waitForTimeout(800); await soIngles(p); }],
+    ["en-editor-de-foto", "ingles", async (p, a) => {
+      await a.aba(p, "Files");
+      const [escolha] = await Promise.all([p.waitForEvent("filechooser"), p.getByRole("button", { name: /Open document/ }).click()]);
+      await escolha.setFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer: await ex.foto() });
+      await p.getByTestId("quadro-da-imagem").waitFor(); await p.getByRole("button", { name: "Edit the photo" }).click(); await p.getByTestId("recorte").waitFor();
+      for (const parte of ["Rotate", "Settings", "Filters", "Size", "Mark up"]) { await p.getByRole("navigation", { name: "Editor tools" }).getByRole("button", { name: parte }).click(); await p.waitForTimeout(150); await soIngles(p); }
+    }],
+    ["en-leitor-pdf", "ingles", async (p, a) => {
+      await a.aba(p, "Files");
+      const [escolha] = await Promise.all([p.waitForEvent("filechooser"), p.getByRole("button", { name: /Open document/ }).click()]);
+      await escolha.setFiles({ name: "report.pdf", mimeType: "application/pdf", buffer: Buffer.from(await ex.pdf()) });
+      await p.getByRole("button", { name: "Annotate the PDF" }).click(); await p.waitForTimeout(600); await soIngles(p);
+    }],
+    ["en-scanner", "ingles", async (p, a) => {
+      await a.aba(p, "PDF"); const f = await ex.foto();
+      const [escolha] = await Promise.all([p.waitForEvent("filechooser"), p.getByRole("button", { name: EN("Importar imagens") }).click()]);
+      await escolha.setFiles([{ name: "a.jpg", mimeType: "image/jpeg", buffer: f }, { name: "b.jpg", mimeType: "image/jpeg", buffer: f }]);
+      await p.getByRole("img", { name: "Page 2" }).waitFor({ timeout: 20000 }); await soIngles(p);
+    }],
   ],
 };

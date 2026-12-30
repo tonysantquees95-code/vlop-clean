@@ -6,13 +6,16 @@ name: App (interface, Windows, Linux e APK)
 on:
   push:
     branches: [main]
+  # no pedido de mudança roda só a conferência (testes, tipos, build e telas); nada é publicado
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: app
+  group: app-${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
   cancel-in-progress: true
 
 jobs:
@@ -51,6 +54,7 @@ jobs:
 
   windows:
     needs: verificar
+    if: github.event_name != 'pull_request'
     runs-on: windows-latest
     defaults:
       run:
@@ -86,6 +90,7 @@ jobs:
 
   android:
     needs: verificar
+    if: github.event_name != 'pull_request'
     permissions:
       contents: read
       id-token: write
@@ -185,6 +190,7 @@ jobs:
   # Pacote .deb (Linux Mint, Ubuntu e parecidos). Se este passo falhar, Windows e Android saem do mesmo jeito.
   linux:
     needs: verificar
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -223,7 +229,7 @@ jobs:
 
   publicar:
     needs: [windows, android, linux]
-    if: ${{ !cancelled() && needs.windows.result == 'success' && needs.android.result == 'success' }}
+    if: ${{ github.event_name != 'pull_request' && !cancelled() && needs.windows.result == 'success' && needs.android.result == 'success' }}
     runs-on: windows-latest
     defaults:
       run:

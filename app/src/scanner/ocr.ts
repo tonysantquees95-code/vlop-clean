@@ -1,6 +1,7 @@
 // Extrair texto (OCR): parte pura, testada em teste/scanner.test.mjs. O reconhecimento em si roda no aparelho (ocrNavegador.ts).
 
 /** Arruma o texto lido de uma página: tira espaços sobrando, junta palavras quebradas por hífen no fim da linha e limita linhas em branco. */
+import { t as tx, tf } from "../idioma.ts";
 export function arrumarTexto(bruto: string): string {
   return bruto
     .replace(/\r\n?/g, "\n")
@@ -15,9 +16,9 @@ export function arrumarTexto(bruto: string): string {
 export function juntarPaginas(textos: string[]): string {
   const limpos = textos.map(arrumarTexto);
   if (limpos.length <= 1) return limpos[0] ?? "";
-  return limpos.map((t, i) => `— Página ${i + 1} —\n${t || "(sem texto reconhecido)"}`).join("\n\n");
+  return limpos.map((t, i) => tf`— Página ${i + 1} —\n${t || tx("(sem texto reconhecido)")}`).join("\n\n");
 }
-export const nomeDoTxt = (nomePdf: string): string => `${nomePdf.replace(/\.(pdf|txt)$/i, "").trim() || "Texto"}.txt`;
+export const nomeDoTxt = (nomePdf: string): string => `${nomePdf.replace(/\.(pdf|txt)$/i, "").trim() || tx("Texto")}.txt`;
 export function contarPalavras(texto: string): number { return (texto.match(/\p{L}[\p{L}\p{N}'’-]*|\p{N}+/gu) ?? []).length; }
 
 /** Uma palavra lida, com a caixa em pixels da imagem lida. */

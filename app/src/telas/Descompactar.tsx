@@ -5,6 +5,7 @@ import type { InicioPeloMenu } from "../ponte";
 import { Aviso, Botao, Cartao } from "../ui";
 import { PainelCompactado, PainelCompactar } from "./Compactados";
 import type { ItemDePasta } from "../ponte";
+import { t } from "../i18n";
 
 /** Descompactar como no WinRAR: escolhe o arquivo, vê o conteúdo, escolhe para onde vai e extrai. */
 export function Descompactar({ inicio, aoUsarInicio }: { inicio: InicioPeloMenu | null; aoUsarInicio: () => void }) {
@@ -28,10 +29,10 @@ function DescompactarAndroid() {
   return (
     <div className="space-y-4">
       {aberto && <PainelCompactado key={aberto} caminho={aberto} aoFechar={() => setAberto(null)} />}
-      <Cartao titulo="Arquivos compactados no aparelho">
-        <p className="mb-2 text-xs text-suave">Toque em um para ver o conteúdo e extrair. Funciona com ZIP, 7z, RAR, TAR, TAR.GZ, GZ, BZ2 e XZ — sem precisar de outro app. Também dá para tocar neles direto no Explorar.</p>
+      <Cartao titulo={t("Arquivos compactados no aparelho")}>
+        <p className="mb-2 text-xs text-suave">{t("Toque em um para ver o conteúdo e extrair. Funciona com ZIP, 7z, RAR, TAR, TAR.GZ, GZ, BZ2 e XZ — sem precisar de outro app. Também dá para tocar neles direto no Explorar.")}</p>
         {erro && <Aviso tom="erro">{erro}</Aviso>}
-        {lista === null ? <p className="text-sm text-suave">Procurando…</p> : lista.length === 0 ? <p className="text-sm text-suave">Nenhum arquivo compactado encontrado.</p> : (
+        {lista === null ? <p className="text-sm text-suave">{t("Procurando…")}</p> : lista.length === 0 ? <p className="text-sm text-suave">{t("Nenhum arquivo compactado encontrado.")}</p> : (
           <ul className="space-y-1.5">
             {lista.map((i) => (
               <li key={i.caminho}><button className="w-full rounded-xl border border-borda bg-white/5 p-3 text-left hover:bg-white/10" onClick={() => setAberto(i.caminho)}>
@@ -40,7 +41,7 @@ function DescompactarAndroid() {
             ))}
           </ul>
         )}
-        <div className="mt-3"><Botao onClick={() => void carregar()}>Procurar de novo</Botao></div>
+        <div className="mt-3"><Botao onClick={() => void carregar()}>{t("Procurar de novo")}</Botao></div>
       </Cartao>
     </div>
   );
@@ -60,7 +61,7 @@ function DescompactarWindows({ inicio, aoUsarInicio }: { inicio: InicioPeloMenu 
     setAberto({ caminho: inicio.arquivo, direto: inicio.modo === "aqui" });
   }, [inicio, aoUsarInicio]);
 
-  if (!motor.recursos.extrair) return <Cartao titulo="Descompactar"><p className="text-sm text-suave">A descompactação está disponível no Vlop Clean para computador.</p></Cartao>;
+  if (!motor.recursos.extrair) return <Cartao titulo={t("Descompactar")}><p className="text-sm text-suave">{t("A descompactação está disponível no Vlop Clean para computador.")}</p></Cartao>;
 
   async function escolherParaAbrir() {
     setErro("");
@@ -79,16 +80,16 @@ function DescompactarWindows({ inicio, aoUsarInicio }: { inicio: InicioPeloMenu 
     <div className="space-y-4">
       {aberto && <PainelCompactado key={aberto.caminho + String(aberto.direto)} caminho={aberto.caminho} direto={aberto.direto} aoFechar={() => setAberto(null)} />}
       {paraCompactar && <PainelCompactar key={paraCompactar.join("|")} caminhos={paraCompactar} aoFechar={() => setParaCompactar(null)} />}
-      <Cartao titulo="Descompactar">
-        <p className="mb-2 text-xs text-suave">Funciona com ZIP, 7z, RAR, TAR, TAR.GZ, TAR.BZ2, TAR.XZ, GZ, BZ2 e XZ, inclusive com senha. Dica: clique com o botão direito no arquivo e escolha “Extrair com o Vlop Clean…”.</p>
-        <Botao variante="primario" onClick={() => void escolherParaAbrir()}>Escolher arquivo…</Botao>
+      <Cartao titulo={t("Descompactar")}>
+        <p className="mb-2 text-xs text-suave">{t("Funciona com ZIP, 7z, RAR, TAR, TAR.GZ, TAR.BZ2, TAR.XZ, GZ, BZ2 e XZ, inclusive com senha. Dica: clique com o botão direito no arquivo e escolha “Extrair com o Vlop Clean…”.")}</p>
+        <Botao variante="primario" onClick={() => void escolherParaAbrir()}>{t("Escolher arquivo…")}</Botao>
       </Cartao>
       {motor.compactar && (
-        <Cartao titulo="Compactar">
-          <p className="mb-2 text-xs text-suave">Escolha arquivos ou uma pasta para criar um ZIP, 7z ou TAR.GZ. No ZIP e no 7z dá para pôr senha.</p>
+        <Cartao titulo={t("Compactar")}>
+          <p className="mb-2 text-xs text-suave">{t("Escolha arquivos ou uma pasta para criar um ZIP, 7z ou TAR.GZ. No ZIP e no 7z dá para pôr senha.")}</p>
           <div className="flex flex-wrap gap-2">
-            <Botao onClick={() => void escolherParaCompactar(false)}>Escolher arquivos…</Botao>
-            <Botao onClick={() => void escolherParaCompactar(true)}>Escolher uma pasta…</Botao>
+            <Botao onClick={() => void escolherParaCompactar(false)}>{t("Escolher arquivos…")}</Botao>
+            <Botao onClick={() => void escolherParaCompactar(true)}>{t("Escolher uma pasta…")}</Botao>
           </div>
         </Cartao>
       )}

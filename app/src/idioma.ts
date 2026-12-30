@@ -4,6 +4,9 @@
 // (e, discreto, na apresentação e no login, para o testador de fora achar o inglês
 // antes de entrar). A escolha fica guardada neste aparelho.
 
+import { traduzirNativa } from "./idioma-nativo.ts";
+import { TELAS } from "./idioma-telas.ts";
+
 export type Lang = "pt" | "en";
 
 const CHAVE = "vindex.idioma";
@@ -37,10 +40,26 @@ export function t(pt: string): string {
   return traduzir(idiomaAtual(), pt);
 }
 
+/** Frase com valores no meio: tf`Página ${3} de ${10}` procura "Página {0} de {1}" e devolve a frase no idioma atual. */
+export function tf(partes: TemplateStringsArray, ...valores: unknown[]): string {
+  const chave = partes.reduce((s, p, i) => (i ? `${s}{${i - 1}}${p}` : p), "");
+  return t(chave).replace(/\{(\d)\}/g, (_, i: string) => String(valores[Number(i)]));
+}
+
+/** Só tradução exata: para nomes que podem ter vindo da pessoa (regra, pasta), que nunca são mexidos em parte. */
+export function tExato(pt: string): string {
+  return idiomaAtual() === "en" ? EN[pt] ?? TELAS[pt] ?? pt : pt;
+}
+
+/** Formato de data e número no idioma escolhido. */
+export const formatoLocal = (): string => (idiomaAtual() === "en" ? "en-GB" : "pt-BR");
+
 export function traduzir(lang: Lang, pt: string): string {
   if (lang !== "en") return pt;
-  const direto = EN[pt];
+  const direto = EN[pt] ?? TELAS[pt];
   if (direto) return direto;
+  const nativa = traduzirNativa(pt);
+  if (nativa) return nativa;
   for (const [re, troca] of MODELOS) if (re.test(pt)) return pt.replace(re, troca);
   return pt;
 }
@@ -106,8 +125,6 @@ const EN: Record<string, string> = {
   "Modo demonstração: entre no app para ver sua conta.": "Demo mode: sign in to the app to see your account.",
   "Modo demonstração: os números são de exemplo. Instale o Vlop Clean no Windows ou no Android para ler o seu aparelho de verdade.":
     "Demo mode: the numbers are samples. Install Vlop Clean on Windows or Android to read your real device.",
-  "O seu plano não inclui o Vlop Clean. Na aba Conta você escolhe o pacote Mayvis AI + Vlop Clean (R$ 70) ou o Completo (R$ 100).":
-    "Your plan does not include Vlop Clean. In the Account tab you can choose the Mayvis AI + Vlop Clean bundle (R$ 70) or the Complete one (R$ 100).",
   "A licença do seu Vetorial ID não está ativa. Abra a aba Conta para renovar ou assinar.":
     "Your Vetorial ID license is not active. Open the Account tab to renew or subscribe.",
   "Sua licença está perto de vencer. Renove pela Mayvis AI.": "Your license is about to expire. Renew it through Mayvis AI.",

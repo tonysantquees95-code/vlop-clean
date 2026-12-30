@@ -2,6 +2,7 @@
 import { extensaoDe, mimeDoArquivo } from "./formatos";
 import { imagensParaPdf } from "../pdf/editar";
 import { tamanhoGirado } from "./imagem";
+import { t as tx } from "../idioma.ts";
 
 export const comoBlob = (dados: Uint8Array, nome: string): Blob => new Blob([dados as BlobPart], { type: mimeDoArquivo(nome) });
 
@@ -9,13 +10,13 @@ export function carregar(url: string): Promise<HTMLImageElement> {
   return new Promise((ok, falha) => {
     const i = new Image();
     i.onload = () => ok(i);
-    i.onerror = () => falha(new Error("Não consegui abrir essa imagem."));
+    i.onerror = () => falha(new Error(tx("Não consegui abrir essa imagem.")));
     i.src = url;
   });
 }
 
 const doCanvas = (c: HTMLCanvasElement, mime: string, qualidade: number): Promise<Uint8Array> =>
-  new Promise((ok, falha) => c.toBlob((b) => (b ? b.arrayBuffer().then((a) => ok(new Uint8Array(a))) : falha(new Error("Não consegui guardar a imagem."))), mime, qualidade));
+  new Promise((ok, falha) => c.toBlob((b) => (b ? b.arrayBuffer().then((a) => ok(new Uint8Array(a))) : falha(new Error(tx("Não consegui guardar a imagem.")))), mime, qualidade));
 
 /** Desenha a imagem girada (0/90/180/270) e devolve os bytes no formato pedido. */
 export async function renderizar(img: CanvasImageSource & { naturalWidth: number; naturalHeight: number }, graus: number, mime: string): Promise<Uint8Array> {
@@ -23,7 +24,7 @@ export async function renderizar(img: CanvasImageSource & { naturalWidth: number
   const c = document.createElement("canvas");
   c.width = t.w; c.height = t.h;
   const g = c.getContext("2d");
-  if (!g) throw new Error("Não consegui preparar a imagem.");
+  if (!g) throw new Error(tx("Não consegui preparar a imagem."));
   g.translate(t.w / 2, t.h / 2);
   g.rotate((graus * Math.PI) / 180);
   g.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);

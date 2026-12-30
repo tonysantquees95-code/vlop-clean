@@ -8,6 +8,7 @@ import { Perguntar } from "./Dialogo";
 import { htmlDeImagens } from "./impressao";
 import { Icone, type NomeIcone } from "../icones";
 import { dataDeHoje, marcaDeFormulario } from "./formulario.ts";
+import { t as tx, tf } from "../i18n";
 
 type Ferramenta = "nenhuma" | "caneta" | "destaque" | "texto" | "assinatura" | "visto" | "xis" | "data";
 const FERRAMENTAS: { id: Exclude<Ferramenta, "nenhuma">; rotulo: string; icone: NomeIcone }[] = [
@@ -70,7 +71,7 @@ export function VerPdf(p: PropsVisualizador) {
   useEffect(() => {
     let vivo = true; let doc: PDFDocumentProxy | null = null;
     abrirPdf(p.dados, tentativa).then((d) => { if (!vivo) { void d.destroy(); return; } doc = d; setSenha(null); setPdf(d); })
-      .catch((e) => { if (!vivo) return; if (e instanceof SenhaNecessaria) setSenha({ errada: e.errada }); else p.aoErro(e instanceof Error ? e.message : "Não consegui abrir o PDF."); });
+      .catch((e) => { if (!vivo) return; if (e instanceof SenhaNecessaria) setSenha({ errada: e.errada }); else p.aoErro(e instanceof Error ? e.message : tx("Não consegui abrir o PDF.")); });
     return () => { vivo = false; if (doc) void doc.destroy(); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.dados, tentativa]);
@@ -127,12 +128,12 @@ export function VerPdf(p: PropsVisualizador) {
     if (f === "assinatura" && !assinatura) setPad("criar");
   };
 
-  if (senha) return <Perguntar titulo="PDF protegido" rotulo={senha.errada ? "Senha incorreta. Tente de novo." : "Digite a senha para abrir"} confirmar="Abrir" aoConfirmar={(v) => setTentativa(v)} aoFechar={() => p.aoErro("PDF protegido: abrir de novo e digitar a senha.")} />;
-  if (!pdf) return <p className="p-6 text-center text-suave">Abrindo…</p>;
+  if (senha) return <Perguntar titulo={tx("PDF protegido")} rotulo={senha.errada ? tx("Senha incorreta. Tente de novo.") : tx("Digite a senha para abrir")} confirmar={tx("Abrir")} aoConfirmar={(v) => setTentativa(v)} aoFechar={() => p.aoErro(tx("PDF protegido: abrir de novo e digitar a senha."))} />;
+  if (!pdf) return <p className="p-6 text-center text-suave">{tx("Abrindo…")}</p>;
   const paleta = ferramenta === "destaque" ? PALETA_MARCA : PALETA;
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <div ref={rolagem} className="rolagem min-h-0 flex-1 overflow-auto bg-black/40 p-2" tabIndex={0} aria-label="Páginas do PDF">
+      <div ref={rolagem} className="rolagem min-h-0 flex-1 overflow-auto bg-black/40 p-2" tabIndex={0} aria-label={tx("Páginas do PDF")}>
         <div ref={miolo} className="mx-auto" style={{ width: larguraBase * zoom, willChange: "transform" }}>
           {Array.from({ length: pdf.numPages }, (_, i) => i + 1).map((n) => (
             <PaginaPdf key={n} pdf={pdf} numero={n} largura={larguraBase * zoom} proporcaoPadrao={proporcoes[1] ?? 1.414} noite={p.noite}
@@ -144,43 +145,43 @@ export function VerPdf(p: PropsVisualizador) {
       </div>
 
       <div className="pointer-events-none absolute right-2 top-2 flex flex-col gap-1">
-        <button aria-label="Aproximar" onClick={() => setZoom((z) => Math.min(4, +(z + 0.25).toFixed(2)))} className="pointer-events-auto grid size-10 place-items-center rounded-xl border border-borda bg-painel/90 text-lg">+</button>
-        <button aria-label="Afastar" onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2)))} className="pointer-events-auto grid size-10 place-items-center rounded-xl border border-borda bg-painel/90 text-lg">−</button>
-        {zoom !== 1 && <button aria-label="Tamanho normal" onClick={() => setZoom(1)} className="pointer-events-auto grid size-10 place-items-center rounded-xl border border-borda bg-painel/90 text-[11px] num">{Math.round(zoom * 100)}%</button>}
+        <button aria-label={tx("Aproximar")} onClick={() => setZoom((z) => Math.min(4, +(z + 0.25).toFixed(2)))} className="pointer-events-auto grid size-10 place-items-center rounded-xl border border-borda bg-painel/90 text-lg">+</button>
+        <button aria-label={tx("Afastar")} onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2)))} className="pointer-events-auto grid size-10 place-items-center rounded-xl border border-borda bg-painel/90 text-lg">−</button>
+        {zoom !== 1 && <button aria-label={tx("Tamanho normal")} onClick={() => setZoom(1)} className="pointer-events-auto grid size-10 place-items-center rounded-xl border border-borda bg-painel/90 text-[11px] num">{Math.round(zoom * 100)}%</button>}
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center" style={{ bottom: p.editando ? alturaBarra + 8 : 8 }}>
         <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-borda bg-painel/90 px-2 text-sm num">
-          <button aria-label="Página anterior" disabled={pagina <= 1} onClick={() => ir(pagina - 1)} className="grid size-9 place-items-center disabled:opacity-30">‹</button>
+          <button aria-label={tx("Página anterior")} disabled={pagina <= 1} onClick={() => ir(pagina - 1)} className="grid size-9 place-items-center disabled:opacity-30">‹</button>
           <span aria-live="polite">{pagina} / {pdf.numPages}</span>
-          <button aria-label="Próxima página" disabled={pagina >= pdf.numPages} onClick={() => ir(pagina + 1)} className="grid size-9 place-items-center disabled:opacity-30">›</button>
+          <button aria-label={tx("Próxima página")} disabled={pagina >= pdf.numPages} onClick={() => ir(pagina + 1)} className="grid size-9 place-items-center disabled:opacity-30">›</button>
         </div>
       </div>
 
       {p.editando && (
-        <div ref={barraRef} className="shrink-0 space-y-1 border-t border-borda bg-painel px-2 py-1.5" role="toolbar" aria-label="Ferramentas de anotação">
+        <div ref={barraRef} className="shrink-0 space-y-1 border-t border-borda bg-painel px-2 py-1.5" role="toolbar" aria-label={tx("Ferramentas de anotação")}>
           <div className="flex items-center gap-1 overflow-x-auto">
             {FERRAMENTAS.map((f) => (
               <button key={f.id} aria-pressed={ferramenta === f.id} onClick={() => usarFerramenta(f.id)}
-                className={`flex min-h-11 shrink-0 flex-col items-center justify-center rounded-xl px-3 text-[11px] ${ferramenta === f.id ? "bg-neon/15 text-neon" : "text-suave"}`}><Icone nome={f.icone} tam={20} />{f.rotulo}</button>
+                className={`flex min-h-11 shrink-0 flex-col items-center justify-center rounded-xl px-3 text-[11px] ${ferramenta === f.id ? "bg-neon/15 text-neon" : "text-suave"}`}><Icone nome={f.icone} tam={20} />{tx(f.rotulo)}</button>
             ))}
             <span className="mx-1 h-6 w-px shrink-0 bg-borda" />
-            <button aria-label="Desfazer a última anotação" disabled={!notas.length} onClick={() => setNotas((l) => l.slice(0, -1))} className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-xl text-suave disabled:opacity-30"><Icone nome="desfazer" tam={20} /></button>
+            <button aria-label={tx("Desfazer a última anotação")} disabled={!notas.length} onClick={() => setNotas((l) => l.slice(0, -1))} className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-xl text-suave disabled:opacity-30"><Icone nome="desfazer" tam={20} /></button>
           </div>
           {(ferramenta === "caneta" || ferramenta === "destaque" || ferramenta === "texto" || ferramenta === "visto" || ferramenta === "xis" || ferramenta === "data") && (
-            <div className="flex items-center gap-2" role="radiogroup" aria-label="Cor">
-              {paleta.map((c) => <button key={c} role="radio" aria-checked={cor === c} aria-label={`Cor ${c}`} onClick={() => setCor(c)} className={`size-8 rounded-full border-2 ${cor === c ? "border-neon" : "border-borda"}`} style={{ background: c }} />)}
+            <div className="flex items-center gap-2" role="radiogroup" aria-label={tx("Cor")}>
+              {paleta.map((c) => <button key={c} role="radio" aria-checked={cor === c} aria-label={tf`Cor ${c}`} onClick={() => setCor(c)} className={`size-8 rounded-full border-2 ${cor === c ? "border-neon" : "border-borda"}`} style={{ background: c }} />)}
             </div>
           )}
           {ferramenta === "assinatura" && assinatura && (
-            <div className="flex items-center gap-2 text-xs text-suave"><span>Toque na página onde vai a assinatura.</span><button onClick={() => setPad("criar")} className="min-h-9 rounded-lg border border-borda px-3 text-texto">Refazer</button><button onClick={() => { guardarAssinatura(null); setAssinatura(null); setPad("criar"); }} className="min-h-9 rounded-lg border border-borda px-3 text-texto">Apagar a minha</button></div>
+            <div className="flex items-center gap-2 text-xs text-suave"><span>{tx("Toque na página onde vai a assinatura.")}</span><button onClick={() => setPad("criar")} className="min-h-9 rounded-lg border border-borda px-3 text-texto">{tx("Refazer")}</button><button onClick={() => { guardarAssinatura(null); setAssinatura(null); setPad("criar"); }} className="min-h-9 rounded-lg border border-borda px-3 text-texto">{tx("Apagar a minha")}</button></div>
           )}
-          {(ferramenta === "visto" || ferramenta === "xis") && <p className="text-xs text-suave">Toque na caixinha ou no lugar do formulário para marcar.</p>}
-          {ferramenta === "data" && <p className="text-xs text-suave">Toque onde vai a data de hoje.</p>}
-          {ferramenta === "nenhuma" && <p className="text-xs text-suave">Escolha uma ferramenta e toque ou desenhe na página. Para preencher formulário: Texto, Visto, X e Data.</p>}
+          {(ferramenta === "visto" || ferramenta === "xis") && <p className="text-xs text-suave">{tx("Toque na caixinha ou no lugar do formulário para marcar.")}</p>}
+          {ferramenta === "data" && <p className="text-xs text-suave">{tx("Toque onde vai a data de hoje.")}</p>}
+          {ferramenta === "nenhuma" && <p className="text-xs text-suave">{tx("Escolha uma ferramenta e toque ou desenhe na página. Para preencher formulário: Texto, Visto, X e Data.")}</p>}
         </div>
       )}
 
-      {pedirTexto && <Perguntar titulo="Texto na página" rotulo="O que escrever?" multilinha confirmar="Colocar" aoFechar={() => setPedirTexto(null)}
+      {pedirTexto && <Perguntar titulo={tx("Texto na página")} rotulo={tx("O que escrever?")} multilinha confirmar={tx("Colocar")} aoFechar={() => setPedirTexto(null)}
         aoConfirmar={(v) => { const t = v.trim(); if (t) nova({ tipo: "texto", pagina: pedirTexto.pagina, cor, x: pedirTexto.x, y: pedirTexto.y, tamanho: TAMANHO_TEXTO, texto: t }); setPedirTexto(null); }} />}
       {pad && <CaixaDeAssinatura aoFechar={() => { setPad(null); if (!assinatura) setFerramenta("nenhuma"); }} aoUsar={(a) => { setAssinatura(a); setPad(null); setFerramenta("assinatura"); }} />}
     </div>
@@ -264,9 +265,9 @@ function PaginaPdf({ pdf, numero, largura, proporcaoPadrao, noite, aoMedir, ferr
 
   const todas = rascunho ? [...notas, rascunho] : notas;
   return (
-    <div ref={raiz} data-pagina={numero} className="relative mx-auto mb-3 overflow-hidden rounded-md bg-white shadow-lg" style={{ width: largura, height: largura * proporcao }} aria-label={`Página ${numero}`}>
+    <div ref={raiz} data-pagina={numero} className="relative mx-auto mb-3 overflow-hidden rounded-md bg-white shadow-lg" style={{ width: largura, height: largura * proporcao }} aria-label={tf`Página ${numero}`}>
       <canvas ref={tela} className="absolute inset-0 size-full" style={noite ? { filter: "invert(1) hue-rotate(180deg)" } : undefined} />
-      {erro && <p className="absolute inset-0 grid place-items-center p-4 text-center text-sm text-neutral-500">Não consegui mostrar esta página.</p>}
+      {erro && <p className="absolute inset-0 grid place-items-center p-4 text-center text-sm text-neutral-500">{tx("Não consegui mostrar esta página.")}</p>}
       <svg className="absolute inset-0 size-full" viewBox={`0 0 1 ${proporcao}`} preserveAspectRatio="none"
         style={{ touchAction: desenha ? "none" : "auto", cursor: desenha ? "crosshair" : "default" }}
         onPointerDown={baixar} onPointerMove={mover} onPointerUp={soltar} onPointerCancel={() => { comeco.current = null; setRascunho(null); }}>
@@ -280,7 +281,7 @@ function PaginaPdf({ pdf, numero, largura, proporcaoPadrao, noite, aoMedir, ferr
           return <g key={i}>{a.tracos.map((t, k) => <polyline key={k} fill="none" stroke={CORES.azul} strokeWidth={Math.max(0.002, a.w * 0.012)} strokeLinecap="round" strokeLinejoin="round" points={t.map(([x, y]) => `${a.x + x * a.w},${Y(a.y) + y * a.w}`).join(" ")} />)}</g>;
         })}
       </svg>
-      {girada && ferramenta !== "nenhuma" && <p className="absolute inset-x-0 bottom-1 text-center text-[11px] text-neutral-500">Página girada: anotação indisponível aqui.</p>}
+      {girada && ferramenta !== "nenhuma" && <p className="absolute inset-x-0 bottom-1 text-center text-[11px] text-neutral-500">{tx("Página girada: anotação indisponível aqui.")}</p>}
     </div>
   );
 }

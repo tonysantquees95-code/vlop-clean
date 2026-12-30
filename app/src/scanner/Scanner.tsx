@@ -10,7 +10,7 @@ import { EditorDeCantos } from "./EditorDeCantos";
 import { IDIOMAS, contarPalavras, juntarPaginas, nomeDoTxt, nomeSugerido, type Idioma } from "./ocr.ts";
 import { CARTAO, FILTROS, MODOS, caberNoCartao, girarMais, nomeDoArquivo, nomeDoCartao, nomePadrao, predefinicao, LADO_MAXIMO, type Cantos, type Filtro, type ModoDoScanner } from "./imagem.ts";
 import { buscar, rotuloDaData, rotuloDePaginas, type Recente } from "./recentes.ts";
-import { useT } from "../i18n";
+import { useT, t as tx, tf } from "../i18n";
 
 interface Pagina { id: string; origem: Blob; giro: number; previa: string; cantos?: Cantos; achou?: boolean }
 const novoId = (): string => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`);
@@ -106,7 +106,7 @@ export function Scanner({ saida }: { saida: SaidaPdf }) {
   function adicionar(arquivos: FileList | null) {
     setErro(""); setPronto(null);
     const novas = [...(arquivos ?? [])].filter((f) => f.type.startsWith("image/") || /\.(jpe?g|png|webp|bmp|avif|gif)$/i.test(f.name));
-    if (arquivos?.length && !novas.length) setErro("Escolha fotos ou imagens (JPG, PNG, WebP).");
+    if (arquivos?.length && !novas.length) setErro(tx("Escolha fotos ou imagens (JPG, PNG, WebP)."));
     if (!novas.length) return;
     const criadas = novas.map((f) => ({ id: novoId(), origem: f as Blob, giro: 0, previa: "" }));
     setPaginas((a) => [...a, ...criadas].slice(0, modo === "cartao" ? 2 : 60));
@@ -116,7 +116,7 @@ export function Scanner({ saida }: { saida: SaidaPdf }) {
   const mover = (i: number, d: -1 | 1) => setPaginas((a) => { const b = [...a], j = i + d; if (j < 0 || j >= b.length) return a; [b[i], b[j]] = [b[j], b[i]]; return b; });
 
   async function gerar() {
-    setErro(""); setOcupado("Montando o PDF…");
+    setErro(""); setOcupado(tx("Montando o PDF…"));
     let semTexto = "", textoLido = "";
     const ctl = new AbortController();
     cancelar.current = ctl;
@@ -146,13 +146,13 @@ export function Scanner({ saida }: { saida: SaidaPdf }) {
             const { lerComPosicao } = await import("./ocrNavegador.ts");
             setPodeCancelar(true);
             const lidos = await lerComPosicao(paginas.length, async (i) => { const c = await montar(i); guardadas[i] = { dados: await jpeg(c), w: c.width, h: c.height }; return c; },
-              (a) => setOcupado(a.etapa === "Lendo" ? `Lendo a página ${a.pagina} de ${a.total}… ${Math.round(a.progresso * 100)}%` : `${a.etapa}… (página ${a.pagina} de ${a.total})`), true, ctl.signal, idioma);
+              (a) => setOcupado(a.etapa === "Lendo" ? tf`Lendo a página ${a.pagina} de ${a.total}… ${Math.round(a.progresso * 100)}%` : tf`${t(a.etapa)}… (página ${a.pagina} de ${a.total})`), true, ctl.signal, idioma);
             guardadas.forEach((g, i) => imgs.push({ dados: g.dados, tipo: "jpg" as const, palavras: lidos[i]?.palavras, largura: g.w, altura: g.h }));
             textoLido = lidos.map((l) => l.texto).join("\n");
             ok = true;
-          } catch (e) { semTexto = e instanceof Error && e.message ? e.message : "erro desconhecido"; imgs.length = 0; }
+          } catch (e) { semTexto = e instanceof Error && e.message ? e.message : tx("erro desconhecido"); imgs.length = 0; }
         }
-        if (!ok) { setOcupado("Montando o PDF…"); for (let i = 0; i < paginas.length; i++) imgs.push({ dados: await jpeg(await montar(i)), tipo: "jpg" as const }); }
+        if (!ok) { setOcupado(tx("Montando o PDF…")); for (let i = 0; i < paginas.length; i++) imgs.push({ dados: await jpeg(await montar(i)), tipo: "jpg" as const }); }
       }
       const dados = await imagensParaPdf(imgs, { pagina: modo === "cartao" ? "a4" : formato, margem: 0 });
       // sem a pessoa ter mexido no nome, o título lido no papel vira o nome do arquivo
@@ -160,47 +160,47 @@ export function Scanner({ saida }: { saida: SaidaPdf }) {
       const arquivo = nomeDoArquivo(sugerido || nome);
       const mini = (await desenhar(paginas[0].origem, filtro, paginas[0].giro, 160, recortar, paginas[0].cantos)).toDataURL("image/jpeg", 0.6);
       const lista = await guardar({ id: novoId(), nome: arquivo, paginas: imgs.length, criado: Date.now(), bytes: dados.length, miniatura: mini }, dados, textoLido);
-      setRecentes(lista); setPronto({ nome: arquivo, dados }); if (semTexto) setErro(`O PDF saiu, mas sem o texto pesquisável (${semTexto}).`); setPaginas([]); setNome(nomeDoModo(modo)); setNomeMexido(false);
-    } catch (e) { setErro(e instanceof Error ? e.message : "Não consegui montar o PDF."); } finally { setOcupado(""); setPodeCancelar(false); cancelar.current = null; }
+      setRecentes(lista); setPronto({ nome: arquivo, dados }); if (semTexto) setErro(tf`O PDF saiu, mas sem o texto pesquisável (${semTexto}).`); setPaginas([]); setNome(nomeDoModo(modo)); setNomeMexido(false);
+    } catch (e) { setErro(e instanceof Error ? e.message : tx("Não consegui montar o PDF.")); } finally { setOcupado(""); setPodeCancelar(false); cancelar.current = null; }
   }
   async function salvar(dados: Uint8Array, arquivo: string, mime = "application/pdf") {
     setErro(""); setAviso("");
-    try { const onde = await saida.salvar(dados, arquivo, mime); if (onde) setAviso(`Salvo: ${onde}`); } catch (e) { setErro(e instanceof Error ? e.message : "Não consegui salvar."); }
+    try { const onde = await saida.salvar(dados, arquivo, mime); if (onde) setAviso(tf`Salvo: ${onde}`); } catch (e) { setErro(e instanceof Error ? e.message : tx("Não consegui salvar.")); }
   }
   async function compartilhar(dados: Uint8Array, arquivo: string, mime = "application/pdf") {
     setErro(""); setAviso("");
-    try { await saida.compartilhar?.(dados, arquivo, mime); } catch (e) { setErro(e instanceof Error ? e.message : "Não consegui compartilhar."); }
+    try { await saida.compartilhar?.(dados, arquivo, mime); } catch (e) { setErro(e instanceof Error ? e.message : tx("Não consegui compartilhar.")); }
   }
   async function abrirRecente(r: Recente) {
     setErro("");
     const dados = await lerPdf(r.id).catch(() => null);
-    if (!dados) { setErro("Esse arquivo não está mais guardado no aparelho."); return; }
+    if (!dados) { setErro(tx("Esse arquivo não está mais guardado no aparelho.")); return; }
     setVerPdf({ nome: r.nome, dados });
   }
   async function dosRecentes(r: Recente, acao: "salvar" | "compartilhar") {
     const dados = await lerPdf(r.id).catch(() => null);
-    if (!dados) { setErro("Esse arquivo não está mais guardado no aparelho."); return; }
+    if (!dados) { setErro(tx("Esse arquivo não está mais guardado no aparelho.")); return; }
     await (acao === "salvar" ? salvar(dados, r.nome) : compartilhar(dados, r.nome));
   }
 
   /** Extrair texto: lê as páginas com o leitor de texto que vem dentro do app (nada sai do aparelho). */
   async function extrairTexto() {
-    setErro(""); setAviso(""); setTexto(null); setLendo("Preparando as páginas…");
+    setErro(""); setAviso(""); setTexto(null); setLendo(tx("Preparando as páginas…"));
     const ctl = new AbortController();
     cancelar.current = ctl; setPodeCancelar(true);
     try {
       const imagens = [];
       for (const p of paginas) imagens.push(await desenhar(p.origem, "cinza", p.giro, 1800, recortar, p.cantos));
       const { lerTextos } = await import("./ocrNavegador.ts");
-      const lidos = await lerTextos(imagens, (a) => setLendo(a.etapa === "Lendo" ? `Lendo a página ${a.pagina} de ${a.total}… ${Math.round(a.progresso * 100)}%` : `${a.etapa}…`), ctl.signal, idioma);
+      const lidos = await lerTextos(imagens, (a) => setLendo(a.etapa === "Lendo" ? tf`Lendo a página ${a.pagina} de ${a.total}… ${Math.round(a.progresso * 100)}%` : `${a.etapa}…`), ctl.signal, idioma);
       const valor = juntarPaginas(lidos);
-      if (!valor.trim()) setErro("Não consegui ler texto nestas páginas. Tente uma foto mais nítida e bem iluminada.");
+      if (!valor.trim()) setErro(tx("Não consegui ler texto nestas páginas. Tente uma foto mais nítida e bem iluminada."));
       else setTexto({ valor, nome: nomeDoTxt(nome) });
-    } catch (e) { setErro(e instanceof Error && e.message === "cancelado" ? "Leitura cancelada." : e instanceof Error && e.message ? `Não consegui extrair o texto: ${e.message}` : "Não consegui extrair o texto."); } finally { setLendo(""); setPodeCancelar(false); cancelar.current = null; }
+    } catch (e) { setErro(e instanceof Error && e.message === "cancelado" ? tx("Leitura cancelada.") : e instanceof Error && e.message ? tf`Não consegui extrair o texto: ${e.message}` : tx("Não consegui extrair o texto.")); } finally { setLendo(""); setPodeCancelar(false); cancelar.current = null; }
   }
   async function copiarTexto() {
     if (!texto) return;
-    try { await navigator.clipboard.writeText(texto.valor); setAviso("Texto copiado."); } catch { setErro("Não consegui copiar. Segure no texto e escolha copiar."); }
+    try { await navigator.clipboard.writeText(texto.valor); setAviso(tx("Texto copiado.")); } catch { setErro(tx("Não consegui copiar. Segure no texto e escolha copiar.")); }
   }
 
   const agora = Date.now();
@@ -213,7 +213,7 @@ export function Scanner({ saida }: { saida: SaidaPdf }) {
           <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-neon/15 text-neon"><Icone nome="camera" tam={24} /></span>
           <div><h2 className="text-lg font-extrabold">Vlop Clean Scanner</h2><p className="text-sm text-suave">{t("Fotografe um papel e receba um PDF limpo. Nada sai do seu aparelho.")}</p></div>
         </div>
-        <div className="mt-4"><Opcoes valor={modo} opcoes={MODOS} rotulo="O que escanear" aoMudar={(m) => { const p = predefinicao(m); setModo(m); setPronto(null); setPaginas((a) => (m === "cartao" ? a.slice(0, 2) : a)); setFiltro(p.filtro); setRecortar(p.recortar); setFormato(p.formato); setPesquisavel(p.pesquisavel); setNome(nomeDoModo(m)); setNomeMexido(false); }} />
+        <div className="mt-4"><Opcoes valor={modo} opcoes={MODOS} rotulo={tx("O que escanear")} aoMudar={(m) => { const p = predefinicao(m); setModo(m); setPronto(null); setPaginas((a) => (m === "cartao" ? a.slice(0, 2) : a)); setFiltro(p.filtro); setRecortar(p.recortar); setFormato(p.formato); setPesquisavel(p.pesquisavel); setNome(nomeDoModo(m)); setNomeMexido(false); }} />
           {modo === "cartao" && <p className="mt-2 text-xs text-suave">{t("Fotografe a frente e depois o verso (2 fotos). As duas saem numa folha A4, no tamanho real do cartão, prontas para imprimir.")}</p>}
           {predefinicao(modo).dica && <p className="mt-2 text-xs text-suave">{t(predefinicao(modo).dica)}</p>}</div>
         <input ref={foto} type="file" accept="image/*" capture="environment" hidden aria-label={t("Câmera")} onChange={(e) => { adicionar(e.target.files); e.target.value = ""; }} />
@@ -251,10 +251,10 @@ export function Scanner({ saida }: { saida: SaidaPdf }) {
               ))}
             </ul>
             <div className="flex min-h-11 items-center justify-between gap-3"><span className="text-sm font-medium">{t("Recortar as bordas do papel")}</span><Interruptor ligado={recortar} aoMudar={setRecortar} rotulo={t("Recortar as bordas do papel")} /></div>
-            <div><span className="mb-2 block text-sm font-medium">{t("Visual das páginas")}</span><Opcoes valor={filtro} opcoes={FILTROS} aoMudar={setFiltro} rotulo="Visual das páginas" /><p className="mt-2 text-xs text-suave">{t(FILTROS.find((f) => f.id === filtro)?.texto ?? "")}</p></div>
-            {modo !== "cartao" && <div><span className="mb-2 block text-sm font-medium">{t("Tamanho da página do PDF")}</span><Opcoes valor={formato} opcoes={[{ id: "a4", nome: "A4" }, { id: "imagem", nome: "Do tamanho da foto" }]} aoMudar={setFormato} rotulo="Tamanho da página do PDF" /></div>}
+            <div><span className="mb-2 block text-sm font-medium">{t("Visual das páginas")}</span><Opcoes valor={filtro} opcoes={FILTROS} aoMudar={setFiltro} rotulo={tx("Visual das páginas")} /><p className="mt-2 text-xs text-suave">{t(FILTROS.find((f) => f.id === filtro)?.texto ?? "")}</p></div>
+            {modo !== "cartao" && <div><span className="mb-2 block text-sm font-medium">{t("Tamanho da página do PDF")}</span><Opcoes valor={formato} opcoes={[{ id: "a4", nome: "A4" }, { id: "imagem", nome: tx("Do tamanho da foto") }]} aoMudar={setFormato} rotulo={tx("Tamanho da página do PDF")} /></div>}
             <label className="block"><span className="mb-1.5 block text-sm font-medium">{t("Nome do arquivo")}</span><input className={CAMPO} value={nome} onChange={(e) => { setNome(e.target.value); setNomeMexido(true); }} autoComplete="off" />{pesquisavel && modo !== "cartao" && !nomeMexido && <span className="mt-1 block text-xs text-suave">{t("Com o texto pesquisável ligado, o nome sai do título lido no papel (se você não mudar aqui).")}</span>}</label>
-            {modo !== "cartao" && <div><span className="mb-2 block text-sm font-medium">{t("Idioma do texto no papel")}</span><Opcoes valor={idioma} opcoes={IDIOMAS} aoMudar={setIdioma} rotulo="Idioma do texto no papel" /><p className="mt-2 text-xs text-suave">{t("Vale para o PDF pesquisável e para Extrair texto. Tudo é lido no aparelho.")}</p></div>}
+            {modo !== "cartao" && <div><span className="mb-2 block text-sm font-medium">{t("Idioma do texto no papel")}</span><Opcoes valor={idioma} opcoes={IDIOMAS} aoMudar={setIdioma} rotulo={tx("Idioma do texto no papel")} /><p className="mt-2 text-xs text-suave">{t("Vale para o PDF pesquisável e para Extrair texto. Tudo é lido no aparelho.")}</p></div>}
             {modo !== "cartao" && <div className="flex min-h-11 items-center justify-between gap-3"><span className="text-sm font-medium">{t("PDF pesquisável")} <span className="block text-xs font-normal text-suave">{t("Dá para buscar palavras no PDF. Leva alguns segundos a mais.")}</span></span><Interruptor ligado={pesquisavel} aoMudar={setPesquisavel} rotulo={t("PDF pesquisável")} /></div>}
             <Botao className="w-full" disabled={!!ocupado || !!lendo} onClick={() => void extrairTexto()}>{t("Extrair texto das páginas")}</Botao>
             {lendo && <EmAndamento texto={lendo} aoCancelar={podeCancelar ? () => cancelar.current?.abort() : undefined} />}
@@ -304,7 +304,7 @@ export function Scanner({ saida }: { saida: SaidaPdf }) {
       )}
       <Cartao titulo={t("Recentes")}>
         {recentes.length > 0 && <label className="mb-3 block"><span className="sr-only">{t("Buscar nos recentes")}</span><input type="search" className={CAMPO} placeholder={t("Buscar pelo nome ou pelo texto do papel")} value={busca} onChange={(e) => setBusca(e.target.value)} autoComplete="off" /></label>}
-        {recentes.length === 0 ? <p className="text-sm text-suave">{t("Os PDFs que você digitalizar aparecem aqui, guardados só neste aparelho.")}</p> : resultados.length === 0 ? <p role="status" className="text-sm text-suave">Nada achado para “{busca.trim()}”. A busca pelo texto só vale para PDFs feitos com o PDF pesquisável ligado.</p> : (
+        {recentes.length === 0 ? <p className="text-sm text-suave">{t("Os PDFs que você digitalizar aparecem aqui, guardados só neste aparelho.")}</p> : resultados.length === 0 ? <p role="status" className="text-sm text-suave">{tf`Nada achado para “${busca.trim()}”. A busca pelo texto só vale para PDFs feitos com o PDF pesquisável ligado.`}</p> : (
           <ul aria-label={t("Digitalizações recentes")} className="space-y-3">
             {resultados.map(({ recente: r, trecho }) => (
               <li key={r.id} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-2.5">

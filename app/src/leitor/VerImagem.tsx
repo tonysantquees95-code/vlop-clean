@@ -5,6 +5,7 @@ import { extensaoDe, IMAGEM_GIRA_E_SALVA, mimeDoArquivo } from "./formatos";
 import { distancia, escalaParaCaber, girar, limiteDeArraste, limitarZoom, prender, tamanhoGirado, zoomDaPinca } from "./imagem";
 import { paginaHtml } from "./impressao";
 import { carregar, comoBlob, renderizar } from "./imagemDom";
+import { t as tx } from "../i18n";
 
 type Ponto = { x: number; y: number };
 const base64 = (d: Uint8Array): string => { let s = ""; for (let i = 0; i < d.length; i += 0x8000) s += String.fromCharCode(...d.subarray(i, i + 0x8000)); return btoa(s); };
@@ -111,20 +112,20 @@ export function VerImagem(p: PropsVisualizador) {
         onPointerDown={aoPressionar} onPointerMove={aoMover} onPointerUp={aoSoltar} onPointerCancel={aoSoltar} onWheel={aoRolar} data-testid="quadro-da-imagem">
         <img ref={imgRef} src={url} alt={p.nome} draggable={false}
           onLoad={(e) => setNat({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
-          onError={() => p.aoErro("Não consegui abrir essa imagem. O arquivo pode estar danificado ou em um formato que esta versão não entende.")}
+          onError={() => p.aoErro(tx("Não consegui abrir essa imagem. O arquivo pode estar danificado ou em um formato que esta versão não entende."))}
           style={nat ? {
             position: "absolute", left: "50%", top: "50%", width: nat.w, height: nat.h, maxWidth: "none", marginLeft: -nat.w / 2, marginTop: -nat.h / 2,
             transform: `translate(${pos.x}px, ${pos.y}px) rotate(${giro}deg) scale(${escala * zoom})`, transformOrigin: "center", imageRendering: escala * zoom > 3 ? "pixelated" : "auto"
           } : { opacity: 0, position: "absolute" }} />
       </div>
-      <div className="flex shrink-0 items-center justify-center gap-1 border-t border-borda bg-painel px-2 py-1.5" role="toolbar" aria-label="Ferramentas da imagem">
-        <button className={bt} aria-label="Girar para a esquerda" onClick={() => virar(-90)}><span className="-scale-x-100"><Icone nome="pdf_girar" tam={22} /></span></button>
-        <button className={bt} aria-label="Girar para a direita" onClick={() => virar(90)}><Icone nome="pdf_girar" tam={22} /></button>
-        <button className={bt} aria-label="Diminuir o zoom" disabled={zoom <= 1} onClick={() => mudarZoom(zoom / 1.5)}><span className="text-xl font-bold leading-none">−</span></button>
-        <button className="num min-h-11 min-w-16 shrink-0 rounded-xl px-2 text-sm text-suave hover:bg-white/10" aria-label="Ajustar à tela" onClick={ajustar}>{Math.round(zoom * 100)}%</button>
-        <button className={bt} aria-label="Aumentar o zoom" disabled={zoom >= 8} onClick={() => mudarZoom(zoom * 1.5)}><span className="text-xl font-bold leading-none">+</span></button>
+      <div className="flex shrink-0 items-center justify-center gap-1 border-t border-borda bg-painel px-2 py-1.5" role="toolbar" aria-label={tx("Ferramentas da imagem")}>
+        <button className={bt} aria-label={tx("Girar para a esquerda")} onClick={() => virar(-90)}><span className="-scale-x-100"><Icone nome="pdf_girar" tam={22} /></span></button>
+        <button className={bt} aria-label={tx("Girar para a direita")} onClick={() => virar(90)}><Icone nome="pdf_girar" tam={22} /></button>
+        <button className={bt} aria-label={tx("Diminuir o zoom")} disabled={zoom <= 1} onClick={() => mudarZoom(zoom / 1.5)}><span className="text-xl font-bold leading-none">−</span></button>
+        <button className="num min-h-11 min-w-16 shrink-0 rounded-xl px-2 text-sm text-suave hover:bg-white/10" aria-label={tx("Ajustar à tela")} onClick={ajustar}>{Math.round(zoom * 100)}%</button>
+        <button className={bt} aria-label={tx("Aumentar o zoom")} disabled={zoom >= 8} onClick={() => mudarZoom(zoom * 1.5)}><span className="text-xl font-bold leading-none">+</span></button>
       </div>
-      {!salvavel && giro !== 0 && <p className="shrink-0 bg-painel px-3 pb-2 text-center text-[11px] text-suave">Em GIF e BMP o giro vale só na tela.</p>}
+      {!salvavel && giro !== 0 && <p className="shrink-0 bg-painel px-3 pb-2 text-center text-[11px] text-suave">{tx("Em GIF e BMP o giro vale só na tela.")}</p>}
     </div>
   );
 }

@@ -11,6 +11,7 @@ import {
   FUNDOS, LADO_MIN, TAMANHOS, desfazer, edicaoInicial, espelhar, formatoDaCopia, mesmaEdicao, moverCorte, novoHistorico, quadroDeEncaixe, redimensionarCorte,
   refazer, tamanhoFinal, virar, type Alca, type Corte, type Edicao
 } from "./edicao";
+import { t as tx, tf } from "../i18n";
 
 type Aba = "recortar" | "girar" | "ajustes" | "filtros" | "marcar" | "tamanho";
 type Ferramenta = "mover" | "texto" | "seta" | "traco" | "borrar" | "tarja";
@@ -71,7 +72,7 @@ export function EditorDeFoto(p: PropsDoEditor) {
   useEffect(() => {
     let vivo = true;
     const url = URL.createObjectURL(comoBlob(p.dados, p.nome));
-    carregar(url).then((i) => { if (vivo) setImg(i); }).catch(() => { if (vivo) setAviso("Não consegui abrir essa foto. O arquivo pode estar danificado."); });
+    carregar(url).then((i) => { if (vivo) setImg(i); }).catch(() => { if (vivo) setAviso(tx("Não consegui abrir essa foto. O arquivo pode estar danificado.")); });
     return () => { vivo = false; URL.revokeObjectURL(url); };
   }, [p.dados, p.nome]);
 
@@ -207,14 +208,14 @@ export function EditorDeFoto(p: PropsDoEditor) {
       ? marcaNoPonto(e.marcas, { x: t.tx * t.k, y: t.ty * t.k }, paraNoRecorte(mapa.matriz, pedaco.x, pedaco.y), 14 * t.k, caixaDaMarca) : -1;
     const achada = i >= 0 ? e.marcas[i]! : null;
     if (ferramenta === "texto" && achada?.tipo !== "texto") {
-      if (e.marcas.length >= MAX_MARCAS) setAviso("Já há muitas marcas nesta foto.");
+      if (e.marcas.length >= MAX_MARCAS) setAviso(tx("Já há muitas marcas nesta foto."));
       else setDigitando({ em: t.ponto });
       return;
     }
     if (ferramenta === "mover" || ferramenta === "texto") {
       setEscolhida(achada);
       if (!achada) return;
-    } else if (e.marcas.length >= MAX_MARCAS) { setAviso("Já há muitas marcas nesta foto."); return; }
+    } else if (e.marcas.length >= MAX_MARCAS) { setAviso(tx("Já há muitas marcas nesta foto.")); return; }
     (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId);
     antes.current = e;
     gesto.current = { ponteiro: ev.pointerId, x: t.tx, y: t.ty, inicio: t.ponto, marca: achada, nova: ferramenta !== "mover" && ferramenta !== "texto", andou: false };
@@ -315,22 +316,22 @@ export function EditorDeFoto(p: PropsDoEditor) {
       const nome = f.ext === ext ? base : `${base.slice(0, base.lastIndexOf("."))}.${f.ext}`;
       const saida = await exportar(img, e, f.mime);
       const texto = await usar(saida.dados, nome, f.mime);
-      setAviso(texto && saida.reduzida ? `${texto} A foto era muito grande e saiu com ${saida.w}×${saida.h}.` : texto);
-    } catch (x) { setAviso(x instanceof Error ? x.message : "Não deu certo."); } finally { setOcupado(""); }
+      setAviso(texto && saida.reduzida ? tf`${texto} A foto era muito grande e saiu com ${saida.w}×${saida.h}.` : texto);
+    } catch (x) { setAviso(x instanceof Error ? x.message : tx("Não deu certo.")); } finally { setOcupado(""); }
   };
-  const salvar = (depois?: () => void) => gerar("Salvando a cópia…", async (dados, nome) => {
+  const salvar = (depois?: () => void) => gerar(tx("Salvando a cópia…"), async (dados, nome) => {
     const onde = await p.salvarCopia(dados, nome);
     if (!onde) return "";
     setGuardada(e); depois?.();
-    return `Cópia guardada em ${onde}.`;
+    return tf`Cópia guardada em ${onde}.`;
   });
-  const compartilhar = () => gerar("Preparando…", async (dados, nome, mime) => { await p.compartilhar!(dados, nome, mime); return ""; });
+  const compartilhar = () => gerar(tx("Preparando…"), async (dados, nome, mime) => { await p.compartilhar!(dados, nome, mime); return ""; });
   useEffect(() => { if (!aviso || !img) return; const id = window.setTimeout(() => setAviso(""), 6000); return () => window.clearTimeout(id); }, [aviso, img]);
 
   const botao = "grid size-11 max-[390px]:w-10 shrink-0 place-items-center rounded-xl text-texto hover:bg-white/10 disabled:opacity-30";
   const opcao = (sim: boolean) => `flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 text-sm ${sim ? "border-neon bg-neon/15 font-bold text-neon" : "border-borda text-texto hover:bg-white/5"}`;
   const chip = (texto: string, sim: boolean, f: () => void) => (
-    <button key={texto} onClick={f} aria-pressed={sim} className={opcao(sim)}>{sim && <Icone nome="visto" tam={16} />}{texto}</button>
+    <button key={texto} onClick={f} aria-pressed={sim} className={opcao(sim)}>{sim && <Icone nome="visto" tam={16} />}{tx(texto)}</button>
   );
   const deslizante = (rotulo: string, valor: number, min: number, max: number, campo: "brilho" | "contraste" | "saturacao" | "angulo", un = "") => (
     <label key={campo} className="flex items-center gap-3 px-1 text-sm">
@@ -342,26 +343,26 @@ export function EditorDeFoto(p: PropsDoEditor) {
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-fundo text-texto" role="region" aria-label="Editor de foto">
+    <div className="fixed inset-0 z-50 flex flex-col bg-fundo text-texto" role="region" aria-label={tx("Editor de foto")}>
       <header className="flex shrink-0 items-center gap-0.5 border-b border-borda bg-painel px-1.5 py-1.5">
-        <button onClick={tentarSair} aria-label="Fechar o editor" className={botao}><Icone nome="voltar" tam={22} /></button>
-        <p className="min-w-0 flex-1 truncate px-1 text-sm font-bold max-[430px]:sr-only">Editar foto</p>
+        <button onClick={tentarSair} aria-label={tx("Fechar o editor")} className={botao}><Icone nome="voltar" tam={22} /></button>
+        <p className="min-w-0 flex-1 truncate px-1 text-sm font-bold max-[430px]:sr-only">{tx("Editar foto")}</p>
         <span className="hidden max-[430px]:block max-[430px]:flex-1" />
-        <button onClick={() => setH(desfazer)} disabled={!h.passado.length} aria-label="Desfazer" className={botao}><Icone nome="desfazer" tam={21} /></button>
-        <button onClick={() => setH(refazer)} disabled={!h.futuro.length} aria-label="Refazer" className={botao}><span className="-scale-x-100"><Icone nome="desfazer" tam={21} /></span></button>
-        <button onClick={() => setComparando((v) => !v)} aria-pressed={comparando} disabled={mesmaEdicao(e, inicial)} aria-label="Ver original" className={`${botao} ${comparando ? "bg-neon/15 !text-neon" : ""}`}><Icone nome="olho" tam={21} /></button>
-        {p.compartilhar && <button onClick={compartilhar} disabled={!img || !!ocupado} aria-label="Compartilhar a foto editada" className={botao}><Icone nome="compartilhar" tam={21} /></button>}
-        <button onClick={() => void salvar()} disabled={!img || !!ocupado} aria-label="Salvar cópia" className="btn-primario ml-1 min-h-11 shrink-0 rounded-xl bg-neon px-3 text-sm font-extrabold text-fundo disabled:opacity-40">Salvar<span className="max-[390px]:hidden"> cópia</span></button>
+        <button onClick={() => setH(desfazer)} disabled={!h.passado.length} aria-label={tx("Desfazer")} className={botao}><Icone nome="desfazer" tam={21} /></button>
+        <button onClick={() => setH(refazer)} disabled={!h.futuro.length} aria-label={tx("Refazer")} className={botao}><span className="-scale-x-100"><Icone nome="desfazer" tam={21} /></span></button>
+        <button onClick={() => setComparando((v) => !v)} aria-pressed={comparando} disabled={mesmaEdicao(e, inicial)} aria-label={tx("Ver original")} className={`${botao} ${comparando ? "bg-neon/15 !text-neon" : ""}`}><Icone nome="olho" tam={21} /></button>
+        {p.compartilhar && <button onClick={compartilhar} disabled={!img || !!ocupado} aria-label={tx("Compartilhar a foto editada")} className={botao}><Icone nome="compartilhar" tam={21} /></button>}
+        <button onClick={() => void salvar()} disabled={!img || !!ocupado} aria-label={tx("Salvar cópia")} className="btn-primario ml-1 min-h-11 shrink-0 rounded-xl bg-neon px-3 text-sm font-extrabold text-fundo disabled:opacity-40">{tx("Salvar")}<span className="max-[390px]:hidden">{" "}{tx("cópia")}</span></button>
       </header>
 
       {/* em tela deitada os controles vão para o lado, para a foto não ficar espremida */}
       <div className="flex min-h-0 flex-1 flex-col [@media(max-height:520px)_and_(orientation:landscape)]:flex-row">
         <div ref={area} className="relative grid min-h-0 min-w-0 flex-1 touch-none select-none place-items-center overflow-hidden" data-testid="area-do-editor">
-          {!img && <p className="p-6 text-center text-sm text-suave">{aviso || "Abrindo a foto…"}</p>}
+          {!img && <p className="p-6 text-center text-sm text-suave">{tx(aviso || "Abrindo a foto…")}</p>}
           <div ref={caixaRef} className="relative" style={{ ...caixa, display: img ? "block" : "none" }}>
-            <canvas ref={alvo} className="block size-full" aria-label={comparando ? "Foto original" : "Prévia da foto editada"} role="img" />
+            <canvas ref={alvo} className="block size-full" aria-label={comparando ? tx("Foto original") : tx("Prévia da foto editada")} role="img" />
             {marcando && (
-              <div className="absolute inset-0 cursor-crosshair touch-none" data-testid="camada-de-marcas" aria-label="Área para marcar a foto"
+              <div className="absolute inset-0 cursor-crosshair touch-none" data-testid="camada-de-marcas" aria-label={tx("Área para marcar a foto")}
                 onPointerDown={comecarMarca} onPointerMove={seguirMarca} onPointerUp={soltarMarca} onPointerCancel={soltarMarca} />
             )}
             {marcando && selecionada && pedaco && mapa && (() => {
@@ -373,13 +374,13 @@ export function EditorDeFoto(p: PropsDoEditor) {
                 <div className="absolute inset-0 overflow-hidden">
                   <div className="absolute" style={{ left: `${e.corte.x * 100}%`, top: `${e.corte.y * 100}%`, width: `${e.corte.w * 100}%`, height: `${e.corte.h * 100}%`, boxShadow: "0 0 0 9999px rgba(0,0,0,.6)" }} />
                 </div>
-                <div className="pointer-events-auto absolute cursor-move border-2 border-neon" tabIndex={0} aria-label="Área do recorte (arraste para mover)" data-testid="recorte"
+                <div className="pointer-events-auto absolute cursor-move border-2 border-neon" tabIndex={0} aria-label={tx("Área do recorte (arraste para mover)")} data-testid="recorte"
                   style={{ left: `${e.corte.x * 100}%`, top: `${e.corte.y * 100}%`, width: `${e.corte.w * 100}%`, height: `${e.corte.h * 100}%` }}
                   onPointerDown={pegar("mover")} onPointerMove={arrastar} onPointerUp={soltar} onPointerCancel={soltar} onKeyDown={setas("mover")}>
                   <div className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(to right, transparent calc(33.3% - 1px), #ffffff55 33.3%, transparent calc(33.3% + 1px), transparent calc(66.6% - 1px), #ffffff55 66.6%, transparent calc(66.6% + 1px)), linear-gradient(to bottom, transparent calc(33.3% - 1px), #ffffff55 33.3%, transparent calc(33.3% + 1px), transparent calc(66.6% - 1px), #ffffff55 66.6%, transparent calc(66.6% + 1px))" }} />
                 </div>
                 {ALCAS.map((a) => (
-                  <button key={a.id} aria-label={`Canto ${a.nome} do recorte`} className="pointer-events-auto absolute grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center"
+                  <button key={a.id} aria-label={tf`Canto ${tx(a.nome)} do recorte`} className="pointer-events-auto absolute grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center"
                     style={{ left: `${(e.corte.x + a.x * e.corte.w) * 100}%`, top: `${(e.corte.y + a.y * e.corte.h) * 100}%` }}
                     onPointerDown={pegar(a.id)} onPointerMove={arrastar} onPointerUp={soltar} onPointerCancel={soltar} onKeyDown={setas(a.id)}>
                     <span className="size-4 rounded-full border-2 border-white bg-neon" />
@@ -388,44 +389,44 @@ export function EditorDeFoto(p: PropsDoEditor) {
               </div>
             )}
           </div>
-          {comparando && <p className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-full border border-neon bg-painel px-3 py-1 text-xs text-neon">Original</p>}
-          {(aviso || ocupado) && img && <div role="status" className="pointer-events-none absolute inset-x-3 bottom-3 mx-auto max-w-md rounded-2xl border border-borda bg-painel px-4 py-3 text-center text-sm shadow-2xl">{ocupado || aviso}</div>}
+          {comparando && <p className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-full border border-neon bg-painel px-3 py-1 text-xs text-neon">{tx("Original")}</p>}
+          {(aviso || ocupado) && img && <div role="status" className="pointer-events-none absolute inset-x-3 bottom-3 mx-auto max-w-md rounded-2xl border border-borda bg-painel px-4 py-3 text-center text-sm shadow-2xl">{tx(ocupado || aviso)}</div>}
         </div>
 
         <div className="flex shrink-0 flex-col border-t border-borda bg-painel [@media(max-height:520px)_and_(orientation:landscape)]:w-80 [@media(max-height:520px)_and_(orientation:landscape)]:border-l [@media(max-height:520px)_and_(orientation:landscape)]:border-t-0">
           <div className="rolagem flex max-h-[42dvh] min-h-28 flex-col gap-2 overflow-y-auto px-2 py-2 [justify-content:safe_center] [@media(max-height:520px)_and_(orientation:landscape)]:max-h-none [@media(max-height:520px)_and_(orientation:landscape)]:min-h-0 [@media(max-height:520px)_and_(orientation:landscape)]:flex-1 [@media(max-height:520px)_and_(orientation:landscape)]:justify-start">
             {aba === "recortar" && (<>
-              <div className="grid shrink-0 grid-cols-2 gap-2" role="group" aria-label="Como usar o formato">
-                <button onClick={() => modoEncaixar(false)} aria-pressed={!e.encaixe} className={opcao(!e.encaixe)}>{!e.encaixe && <Icone nome="visto" tam={16} />}Cortar</button>
-                <button onClick={() => modoEncaixar(true)} aria-pressed={!!e.encaixe} className={opcao(!!e.encaixe)}>{e.encaixe && <Icone nome="visto" tam={16} />}<span>Encaixar<span className="max-[390px]:hidden"> com fundo</span></span></button>
+              <div className="grid shrink-0 grid-cols-2 gap-2" role="group" aria-label={tx("Como usar o formato")}>
+                <button onClick={() => modoEncaixar(false)} aria-pressed={!e.encaixe} className={opcao(!e.encaixe)}>{!e.encaixe && <Icone nome="visto" tam={16} />}{tx("Cortar")}</button>
+                <button onClick={() => modoEncaixar(true)} aria-pressed={!!e.encaixe} className={opcao(!!e.encaixe)}>{e.encaixe && <Icone nome="visto" tam={16} />}<span>{tx("Encaixar")}<span className="max-[390px]:hidden">{" "}{tx("com fundo")}</span></span></button>
               </div>
-              <div className="flex flex-wrap justify-center gap-2 py-1" role="group" aria-label="Proporção do recorte">
+              <div className="flex flex-wrap justify-center gap-2 py-1" role="group" aria-label={tx("Proporção do recorte")}>
                 {PROPORCOES.filter((x) => !e.encaixe || x.r !== null).map((x) => chip(x.nome, e.encaixe ? e.encaixe.r === x.r : prop === x.nome, () => escolherProporcao(x.nome)))}
               </div>
-              <p className="shrink-0 text-center text-xs text-suave">Instagram: 1:1, 4:5 ou 3:4. Status e stories: 9:16.</p>
+              <p className="shrink-0 text-center text-xs text-suave">{tx("Instagram: 1:1, 4:5 ou 3:4. Status e stories: 9:16.")}</p>
               {e.encaixe
-                ? <div className="flex flex-wrap justify-center gap-2" role="group" aria-label="Fundo">
+                ? <div className="flex flex-wrap justify-center gap-2" role="group" aria-label={tx("Fundo")}>
                     {FUNDOS.map((f) => chip(f.nome, e.encaixe!.fundo === f.id, () => mudar({ ...e, encaixe: { ...e.encaixe!, fundo: f.id } })))}
                   </div>
-                : <button onClick={() => { setProp("Livre"); mudar({ ...e, corte: { ...CORTE_INTEIRO } }); }} className="min-h-11 shrink-0 self-center rounded-xl px-4 text-sm text-suave hover:bg-white/5">Usar a foto inteira</button>}
+                : <button onClick={() => { setProp("Livre"); mudar({ ...e, corte: { ...CORTE_INTEIRO } }); }} className="min-h-11 shrink-0 self-center rounded-xl px-4 text-sm text-suave hover:bg-white/5">{tx("Usar a foto inteira")}</button>}
             </>)}
             {aba === "marcar" && (<>
-              <div className="grid shrink-0 grid-cols-3 gap-2" role="group" aria-label="O que marcar">
+              <div className="grid shrink-0 grid-cols-3 gap-2" role="group" aria-label={tx("O que marcar")}>
                 {FERRAMENTAS_DE_MARCA.map((f) => (
-                  <button key={f.id} onClick={() => { setFerramenta(f.id); setEscolhida(null); }} aria-pressed={ferramenta === f.id} className={`${opcao(ferramenta === f.id)} !px-1`}><Icone nome={f.icone} tam={18} />{f.nome}</button>
+                  <button key={f.id} onClick={() => { setFerramenta(f.id); setEscolhida(null); }} aria-pressed={ferramenta === f.id} className={`${opcao(ferramenta === f.id)} !px-1`}><Icone nome={f.icone} tam={18} />{tx(f.nome)}</button>
                 ))}
               </div>
-              {!selecionada && <p className="shrink-0 px-1 text-center text-xs text-suave">{FERRAMENTAS_DE_MARCA.find((f) => f.id === ferramenta)!.dica}</p>}
+              {!selecionada && <p className="shrink-0 px-1 text-center text-xs text-suave">{tx(FERRAMENTAS_DE_MARCA.find((f) => f.id === ferramenta)!.dica)}</p>}
               {selecionada && (
                 <div className="flex shrink-0 justify-center gap-2">
-                  {selecionada.tipo === "texto" && <button onClick={() => setDigitando({ marca: selecionada })} className={opcao(false)}><Icone nome="editar" tam={18} />Mudar o texto</button>}
-                  <button onClick={apagarMarca} className="flex min-h-11 items-center gap-1.5 rounded-xl border border-erro/40 px-3.5 text-sm text-erro"><Icone nome="lixo" tam={18} />Apagar marca</button>
+                  {selecionada.tipo === "texto" && <button onClick={() => setDigitando({ marca: selecionada })} className={opcao(false)}><Icone nome="editar" tam={18} />{tx("Mudar o texto")}</button>}
+                  <button onClick={apagarMarca} className="flex min-h-11 items-center gap-1.5 rounded-xl border border-erro/40 px-3.5 text-sm text-erro"><Icone nome="lixo" tam={18} />{tx("Apagar marca")}</button>
                 </div>
               )}
               {(ferramenta !== "mover" || selecionada) && !semCor && (
-                <div className="flex shrink-0 flex-wrap justify-center gap-1.5" role="group" aria-label="Cor">
+                <div className="flex shrink-0 flex-wrap justify-center gap-1.5" role="group" aria-label={tx("Cor")}>
                   {CORES_DE_MARCA.map((c) => (
-                    <button key={c.cor} onClick={() => escolherCor(c.cor)} aria-label={c.nome} aria-pressed={corAtiva === c.cor}
+                    <button key={c.cor} onClick={() => escolherCor(c.cor)} aria-label={tx(c.nome)} aria-pressed={corAtiva === c.cor}
                       className={`grid size-11 place-items-center rounded-xl border ${corAtiva === c.cor ? "border-neon bg-neon/15" : "border-borda"}`}>
                       <span className="grid size-6 place-items-center rounded-full border border-white/50" style={{ background: c.cor, color: ["#ffffff", "#ffd60a", "#30d158"].includes(c.cor) ? "#000" : "#fff" }}>{corAtiva === c.cor && <Icone nome="visto" tam={16} />}</span>
                     </button>
@@ -433,43 +434,43 @@ export function EditorDeFoto(p: PropsDoEditor) {
                 </div>
               )}
               {!cobrindo && (ferramenta !== "mover" || selecionada) && (
-                <div className="flex shrink-0 flex-wrap justify-center gap-2" role="group" aria-label="Tamanho do traço e da letra">
+                <div className="flex shrink-0 flex-wrap justify-center gap-2" role="group" aria-label={tx("Tamanho do traço e da letra")}>
                   {TRACADOS.map((t) => chip(t.nome, tracadoAtivo === t.id, () => escolherTracado(t.id)))}
                 </div>
               )}
             </>)}
             {aba === "tamanho" && (<>
-              <div className="grid shrink-0 grid-cols-3 gap-2" role="group" aria-label="Maior lado da cópia">
+              <div className="grid shrink-0 grid-cols-3 gap-2" role="group" aria-label={tx("Maior lado da cópia")}>
                 {TAMANHOS.map((t) => chip(t.nome, e.ladoMax === t.lado, () => mudar({ ...e, ladoMax: t.lado })))}
-                <button onClick={() => setOutroTamanho(true)} aria-pressed={outroLado} className={opcao(outroLado)}>{outroLado ? <><Icone nome="visto" tam={16} />{e.ladoMax} px</> : "Outro…"}</button>
+                <button onClick={() => setOutroTamanho(true)} aria-pressed={outroLado} className={opcao(outroLado)}>{outroLado ? <><Icone nome="visto" tam={16} />{e.ladoMax} px</> : tx("Outro…")}</button>
               </div>
-              {medidas() && <p className="shrink-0 text-center text-sm" data-testid="medidas">A cópia sai com <b className="num">{medidas()!.w} × {medidas()!.h}</b> px</p>}
-              <p className="shrink-0 px-1 text-center text-xs text-suave">O número é o maior lado, e a foto nunca é aumentada. Instagram: 1:1 em 1080, 4:5 em 1350, 3:4 em 1440 e 9:16 em 1920.</p>
+              {medidas() && <p className="shrink-0 text-center text-sm" data-testid="medidas">{tx("A cópia sai com")}{" "}<b className="num">{medidas()!.w} × {medidas()!.h}</b> px</p>}
+              <p className="shrink-0 px-1 text-center text-xs text-suave">{tx("O número é o maior lado, e a foto nunca é aumentada. Instagram: 1:1 em 1080, 4:5 em 1350, 3:4 em 1440 e 9:16 em 1920.")}</p>
             </>)}
             {aba === "girar" && (<>
               <div className="flex flex-wrap justify-center gap-2">
-                <button onClick={() => girarFoto(-90)} aria-label="Girar para a esquerda" className={opcao(false)}><span className="-scale-x-100"><Icone nome="pdf_girar" tam={20} /></span>90°</button>
-                <button onClick={() => girarFoto(90)} aria-label="Girar para a direita" className={opcao(false)}><Icone nome="pdf_girar" tam={20} />90°</button>
-                <button onClick={() => mudar(espelhar(e))} aria-pressed={e.espelho} className={opcao(e.espelho)}><Icone nome="espelhar" tam={20} />Espelhar</button>
+                <button onClick={() => girarFoto(-90)} aria-label={tx("Girar para a esquerda")} className={opcao(false)}><span className="-scale-x-100"><Icone nome="pdf_girar" tam={20} /></span>90°</button>
+                <button onClick={() => girarFoto(90)} aria-label={tx("Girar para a direita")} className={opcao(false)}><Icone nome="pdf_girar" tam={20} />90°</button>
+                <button onClick={() => mudar(espelhar(e))} aria-pressed={e.espelho} className={opcao(e.espelho)}><Icone nome="espelhar" tam={20} />{tx("Espelhar")}</button>
               </div>
-              {deslizante("Endireitar", e.angulo, -ANGULO_MAX, ANGULO_MAX, "angulo", "°")}
+              {deslizante(tx("Endireitar"), e.angulo, -ANGULO_MAX, ANGULO_MAX, "angulo", "°")}
             </>)}
             {aba === "ajustes" && (<>
-              {deslizante("Brilho", e.brilho, -50, 50, "brilho")}
-              {deslizante("Contraste", e.contraste, -50, 50, "contraste")}
-              {deslizante("Saturação", e.saturacao, -100, 100, "saturacao")}
+              {deslizante(tx("Brilho"), e.brilho, -50, 50, "brilho")}
+              {deslizante(tx("Contraste"), e.contraste, -50, 50, "contraste")}
+              {deslizante(tx("Saturação"), e.saturacao, -100, 100, "saturacao")}
             </>)}
             {aba === "filtros" && (
-              <div className="grid grid-cols-3 gap-2 py-1" role="group" aria-label="Filtros">
+              <div className="grid grid-cols-3 gap-2 py-1" role="group" aria-label={tx("Filtros")}>
                 {FILTROS_DE_FOTO.map((f) => chip(f.nome, e.filtro === f.id, () => mudar({ ...e, filtro: f.id })))}
               </div>
             )}
           </div>
-          <nav className="grid shrink-0 grid-cols-6 gap-1 border-t border-borda p-1.5" aria-label="Ferramentas do editor">
+          <nav className="grid shrink-0 grid-cols-6 gap-1 border-t border-borda p-1.5" aria-label={tx("Ferramentas do editor")}>
             {ABAS.map((a) => (
               <button key={a.id} onClick={() => { setComparando(false); setAba(a.id); }} aria-pressed={aba === a.id}
                 className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border text-[11px] max-[360px]:text-[10px] max-[360px]:tracking-tight ${aba === a.id ? "border-neon bg-neon/15 font-bold text-neon" : "border-transparent text-suave hover:bg-white/5"}`}>
-                <Icone nome={a.icone} tam={20} />{a.nome}
+                <Icone nome={a.icone} tam={20} />{tx(a.nome)}
               </button>
             ))}
           </nav>
@@ -477,25 +478,25 @@ export function EditorDeFoto(p: PropsDoEditor) {
       </div>
 
       {digitando && (
-        <Perguntar titulo={"em" in digitando ? "Novo texto" : "Mudar o texto"} rotulo="Texto na foto" multilinha confirmar="Pronto"
+        <Perguntar titulo={"em" in digitando ? tx("Novo texto") : tx("Mudar o texto")} rotulo={tx("Texto na foto")} multilinha confirmar={tx("Pronto")}
           inicial={"marca" in digitando && digitando.marca.tipo === "texto" ? digitando.marca.texto : ""} aoConfirmar={guardarTexto} aoFechar={() => setDigitando(null)} />
       )}
       {outroTamanho && (
-        <Perguntar titulo="Outro tamanho" rotulo={`Maior lado, em pixels (de ${LADO_MIN} a 8000)`} inicial={outroLado ? String(e.ladoMax) : ""} confirmar="Usar"
+        <Perguntar titulo={tx("Outro tamanho")} rotulo={tf`Maior lado, em pixels (de ${LADO_MIN} a 8000)`} inicial={outroLado ? String(e.ladoMax) : ""} confirmar={tx("Usar")}
           aoConfirmar={(v) => {
             setOutroTamanho(false);
             const n = Math.round(Number(v));
-            if (Number.isFinite(n) && n >= LADO_MIN && n <= 8000) mudar({ ...e, ladoMax: n }); else if (v.trim()) setAviso(`Use um número de ${LADO_MIN} a 8000.`);
+            if (Number.isFinite(n) && n >= LADO_MIN && n <= 8000) mudar({ ...e, ladoMax: n }); else if (v.trim()) setAviso(tf`Use um número de ${LADO_MIN} a 8000.`);
           }} aoFechar={() => setOutroTamanho(false)} />
       )}
 
       {sair && (
-        <Dialogo titulo="Sair sem salvar?" aoFechar={() => setSair(false)}>
-          <p className="text-sm text-suave">A edição ainda não foi guardada. A foto original continua como estava.</p>
+        <Dialogo titulo={tx("Sair sem salvar?")} aoFechar={() => setSair(false)}>
+          <p className="text-sm text-suave">{tx("A edição ainda não foi guardada. A foto original continua como estava.")}</p>
           <div className="mt-4 flex flex-col gap-2">
-            <button onClick={() => { setSair(false); void salvar(p.aoFechar); }} className="btn-primario min-h-11 rounded-xl bg-neon text-sm font-extrabold text-fundo">Salvar cópia e sair</button>
-            <button onClick={p.aoFechar} className="min-h-11 rounded-xl border border-erro/40 text-sm text-erro">Sair sem salvar</button>
-            <button onClick={() => setSair(false)} className="min-h-11 rounded-xl border border-borda text-sm">Continuar editando</button>
+            <button onClick={() => { setSair(false); void salvar(p.aoFechar); }} className="btn-primario min-h-11 rounded-xl bg-neon text-sm font-extrabold text-fundo">{tx("Salvar cópia e sair")}</button>
+            <button onClick={p.aoFechar} className="min-h-11 rounded-xl border border-erro/40 text-sm text-erro">{tx("Sair sem salvar")}</button>
+            <button onClick={() => setSair(false)} className="min-h-11 rounded-xl border border-borda text-sm">{tx("Continuar editando")}</button>
           </div>
         </Dialogo>
       )}

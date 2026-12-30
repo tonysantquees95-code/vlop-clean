@@ -1,5 +1,6 @@
 // Vlop Clean Scanner: desenho no navegador (canvas). A lógica dos pixels fica em imagem.ts.
 import { CANTOS_INTEIRA, acharPapel, aposGiro, aplicarFiltro, caber, corrigirPerspectiva, encaixarA4, tamanhoDoQuad, type Cantos, type Filtro } from "./imagem.ts";
+import { t as tx } from "../idioma.ts";
 
 /** Deixa a tela respirar entre dois passos pesados (senão ela congela e parece travada). */
 export const respirar = (): Promise<void> => new Promise((ok) => setTimeout(ok, 0));
@@ -77,5 +78,5 @@ export async function desenhar(origem: Blob, filtro: Filtro, giro: number, lado:
   if (filtro !== "original") { const d = x.getImageData(0, 0, fim.w, fim.h); aplicarFiltro(d.data, fim.w, fim.h, filtro); x.putImageData(d, 0, 0); }
   return c;
 }
-export const jpeg = (c: HTMLCanvasElement, q = 0.85): Promise<Uint8Array> => new Promise((ok, erro) => c.toBlob(async (b) => (b ? ok(new Uint8Array(await b.arrayBuffer())) : erro(new Error("Não consegui preparar a imagem."))), "image/jpeg", q));
+export const jpeg = (c: HTMLCanvasElement, q = 0.85): Promise<Uint8Array> => new Promise((ok, erro) => c.toBlob(async (b) => (b ? ok(new Uint8Array(await b.arrayBuffer())) : erro(new Error(tx("Não consegui preparar a imagem.")))), "image/jpeg", q));
 

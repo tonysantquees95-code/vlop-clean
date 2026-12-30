@@ -107,15 +107,15 @@ async function abrir(browser, w, h, modo) {
 const ajuda = {
   /** Abre uma aba do app: pela barra lateral (tela larga) ou pelo menu (celular). */
   async aba(p, rotulo) {
-    const lateral = p.getByRole("navigation", { name: "Seções" });
+    const lateral = p.getByRole("navigation", { name: /^(Seções|Sections)$/ });
     const exato = (n) => n.getByRole("button", { name: rotulo, exact: true }).first();
-    const existe = await p.getByRole("navigation", { name: /^(Seções|Menu)$/, includeHidden: true }).getByRole("button", { name: rotulo, exact: true, includeHidden: true }).count();
+    const existe = await p.getByRole("navigation", { name: /^(Seções|Sections|Menu)$/, includeHidden: true }).getByRole("button", { name: rotulo, exact: true, includeHidden: true }).count();
     if (!existe) throw new Error("PULAR: aba não existe nesta versão");
     if (await lateral.isVisible().catch(() => false)) await exato(lateral).click();
     else {
-      const atalho = p.getByRole("navigation", { name: "Atalhos" }).getByRole("button", { name: rotulo, exact: true });
+      const atalho = p.getByRole("navigation", { name: /^(Atalhos|Shortcuts)$/ }).getByRole("button", { name: rotulo, exact: true });
       if (await atalho.count() && await atalho.first().isVisible()) await atalho.first().click();
-      else { await p.getByRole("button", { name: /^(Abrir menu|Mais)$/ }).first().click(); await p.waitForTimeout(250); await exato(p.getByRole("navigation", { name: "Menu" })).click(); }
+      else { await p.getByRole("button", { name: /^(Abrir menu|Mais|Open menu|More)$/ }).first().click(); await p.waitForTimeout(250); await exato(p.getByRole("navigation", { name: "Menu" })).click(); }
     }
     await p.waitForTimeout(350);
   },

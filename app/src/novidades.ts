@@ -66,6 +66,7 @@ export const NOVIDADES: Novidade[] = [
   { id: 59, data: "2026-12-25", tipo: "novo", titulo: "PDF escaneado para Word e Excel", texto: "Na aba PDF, a nova ferramenta lê um PDF escaneado mantendo o layout: texto em duas colunas sai na ordem certa, e tabelas com linhas desenhadas saem com cada célula no lugar. Você recebe um Word para editar e uma planilha com as tabelas (uma aba por tabela). Funciona sem internet, no celular e no computador, inclusive no Linux. Confira os números antes de usar, porque papel apagado ou torto pode sair com erro." },
   { id: 60, data: "2026-12-24", tipo: "melhoria", titulo: "Avisos no padrão da suíte", texto: "O aviso de atualização, com a barra do download, e esta tela de novidades agora são os mesmos de todos os apps da Vetorial Tech, com as cores do tema que você escolheu. A conferência do arquivo (SHA-256) continua obrigatória antes de instalar." },
   { id: 61, data: "2026-12-26", tipo: "correcao", titulo: "Atualização mais segura e sem recusas à toa", texto: "A conferência da atualização agora reconhece o endereço de download que o GitHub usa de verdade, sem deixar de exigir o arquivo certo e o SHA-256." },
+  { id: 62, data: "2026-12-30", tipo: "melhoria", titulo: "App inteiro em inglês", texto: "Quem escolhe English em Ajustes agora vê todas as telas em inglês: Cofre, Segurança, leitor de documentos, editor de foto, Explorar, Desempenho, widget e também os avisos do sistema. Datas e números seguem o idioma escolhido." },
 ];
 
 export const ROTULO = ROTULO_NOVIDADE;

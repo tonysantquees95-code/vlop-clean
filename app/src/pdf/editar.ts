@@ -4,8 +4,9 @@ import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFPage } 
 import { todas } from "./paginas.ts";
 import { bytesDaAssinatura, paraPagina, type Edicao } from "./marcas.ts";
 import { dataDeHoje, marcaDeFormulario } from "../leitor/formulario.ts";
+import { t as tx } from "../idioma.ts";
 
-export class SenhaDoPdf extends Error { constructor(msg = "Este PDF tem senha.") { super(msg); this.name = "SenhaDoPdf"; } }
+export class SenhaDoPdf extends Error { constructor(msg = tx("Este PDF tem senha.")) { super(msg); this.name = "SenhaDoPdf"; } }
 
 export const SALVAR = { useObjectStreams: true } as const;
 
@@ -14,8 +15,8 @@ export async function abrir(dados: Uint8Array, senha?: string): Promise<PDFDocum
     return await PDFDocument.load(dados, { password: senha, updateMetadata: false });
   } catch (e) {
     const m = e instanceof Error ? e.message : String(e);
-    if (/encrypt|password|senha/i.test(m)) throw new SenhaDoPdf(senha ? "Senha incorreta." : "Este PDF tem senha.");
-    throw new Error("Não consegui ler este PDF. Ele pode estar danificado (tente Reparar).");
+    if (/encrypt|password|senha/i.test(m)) throw new SenhaDoPdf(senha ? tx("Senha incorreta.") : tx("Este PDF tem senha."));
+    throw new Error(tx("Não consegui ler este PDF. Ele pode estar danificado (tente Reparar)."));
   }
 }
 
@@ -23,7 +24,7 @@ export async function contarPaginas(dados: Uint8Array, senha?: string): Promise<
 
 /** Junta vários PDFs, na ordem dada. */
 export async function juntar(arquivos: { dados: Uint8Array; senha?: string }[]): Promise<Uint8Array> {
-  if (arquivos.length < 2) throw new Error("Escolha pelo menos 2 PDFs para juntar.");
+  if (arquivos.length < 2) throw new Error(tx("Escolha pelo menos 2 PDFs para juntar."));
   const saida = await PDFDocument.create();
   for (const a of arquivos) {
     const doc = await abrir(a.dados, a.senha);
@@ -37,8 +38,8 @@ export async function juntar(arquivos: { dados: Uint8Array; senha?: string }[]):
 export async function extrair(dados: Uint8Array, paginas: number[], senha?: string): Promise<Uint8Array> {
   const doc = await abrir(dados, senha);
   const total = doc.getPageCount();
-  if (!paginas.length) throw new Error("Escolha pelo menos uma página.");
-  if (paginas.some((p) => p < 0 || p >= total)) throw new Error("Página fora do arquivo.");
+  if (!paginas.length) throw new Error(tx("Escolha pelo menos uma página."));
+  if (paginas.some((p) => p < 0 || p >= total)) throw new Error(tx("Página fora do arquivo."));
   const saida = await PDFDocument.create();
   (await saida.copyPages(doc, paginas)).forEach((p) => saida.addPage(p));
   return saida.save(SALVAR);
@@ -50,7 +51,7 @@ export async function dividir(dados: Uint8Array, grupos: number[][], senha?: str
   const total = doc.getPageCount();
   const r: Uint8Array[] = [];
   for (const g of grupos) {
-    if (g.some((p) => p < 0 || p >= total)) throw new Error("Página fora do arquivo.");
+    if (g.some((p) => p < 0 || p >= total)) throw new Error(tx("Página fora do arquivo."));
     const saida = await PDFDocument.create();
     (await saida.copyPages(doc, g)).forEach((p) => saida.addPage(p));
     r.push(await saida.save(SALVAR));
@@ -63,8 +64,8 @@ export async function apagar(dados: Uint8Array, paginas: number[], senha?: strin
   const doc = await abrir(dados, senha);
   const total = doc.getPageCount();
   const fora = new Set(paginas);
-  if (fora.size >= total) throw new Error("Não dá para apagar todas as páginas.");
-  if ([...fora].some((p) => p < 0 || p >= total)) throw new Error("Página fora do arquivo.");
+  if (fora.size >= total) throw new Error(tx("Não dá para apagar todas as páginas."));
+  if ([...fora].some((p) => p < 0 || p >= total)) throw new Error(tx("Página fora do arquivo."));
   return extrair(dados, todas(total).filter((p) => !fora.has(p)), senha);
 }
 
@@ -74,8 +75,8 @@ export interface ItemDeOrdem { origem: number; graus: number }
 export async function organizar(dados: Uint8Array, ordem: ItemDeOrdem[], senha?: string): Promise<Uint8Array> {
   const doc = await abrir(dados, senha);
   const total = doc.getPageCount();
-  if (!ordem.length) throw new Error("O arquivo precisa ter pelo menos uma página.");
-  if (ordem.some((o) => o.origem < 0 || o.origem >= total)) throw new Error("Página fora do arquivo.");
+  if (!ordem.length) throw new Error(tx("O arquivo precisa ter pelo menos uma página."));
+  if (ordem.some((o) => o.origem < 0 || o.origem >= total)) throw new Error(tx("Página fora do arquivo."));
   const saida = await PDFDocument.create();
   const copiadas = await saida.copyPages(doc, ordem.map((o) => o.origem));
   copiadas.forEach((p, i) => {
@@ -88,7 +89,7 @@ export async function organizar(dados: Uint8Array, ordem: ItemDeOrdem[], senha?:
 
 /** Gira as páginas pedidas (ou todas) em múltiplos de 90 graus. */
 export async function girar(dados: Uint8Array, graus: number, paginas?: number[], senha?: string): Promise<Uint8Array> {
-  if (graus % 90 !== 0) throw new Error("O giro precisa ser de 90 em 90 graus.");
+  if (graus % 90 !== 0) throw new Error(tx("O giro precisa ser de 90 em 90 graus."));
   const doc = await abrir(dados, senha);
   const alvo = new Set(paginas ?? todas(doc.getPageCount()));
   doc.getPages().forEach((p, i) => { if (alvo.has(i)) p.setRotation(degrees((((p.getRotation().angle + graus) % 360) + 360) % 360)); });
@@ -100,7 +101,7 @@ export interface Margens { topo: number; base: number; esquerda: number; direita
 /** Corta as margens (em %) das páginas pedidas (ou todas). */
 export async function cortar(dados: Uint8Array, m: Margens, paginas?: number[], senha?: string): Promise<Uint8Array> {
   const v = [m.topo, m.base, m.esquerda, m.direita];
-  if (v.some((x) => !(x >= 0 && x <= 45)) || m.esquerda + m.direita >= 90 || m.topo + m.base >= 90) throw new Error("Margens inválidas: use de 0 a 45%.");
+  if (v.some((x) => !(x >= 0 && x <= 45)) || m.esquerda + m.direita >= 90 || m.topo + m.base >= 90) throw new Error(tx("Margens inválidas: use de 0 a 45%."));
   const doc = await abrir(dados, senha);
   const alvo = new Set(paginas ?? todas(doc.getPageCount()));
   doc.getPages().forEach((p, i) => {
@@ -132,7 +133,7 @@ export interface OpcoesMarca { texto: string; tamanho?: number; opacidade?: numb
 
 /** Escreve uma marca d'água de texto no centro das páginas pedidas (ou todas). */
 export async function marcaDagua(dados: Uint8Array, o: OpcoesMarca, paginas?: number[], senha?: string): Promise<Uint8Array> {
-  if (!o.texto.trim()) throw new Error("Escreva o texto da marca d'água.");
+  if (!o.texto.trim()) throw new Error(tx("Escreva o texto da marca d'água."));
   const doc = await abrir(dados, senha);
   const fonte = await doc.embedFont(StandardFonts.HelveticaBold);
   const texto = textoSeguro(o.texto.trim().slice(0, 80), fonte);
@@ -157,8 +158,8 @@ export async function marcaDagua(dados: Uint8Array, o: OpcoesMarca, paginas?: nu
  * As posições valem para a página como ela aparece, então funcionam também em páginas giradas.
  */
 export async function marcarPaginas(dados: Uint8Array, e: Edicao, fator = 1, senha?: string): Promise<Uint8Array> {
-  if (!e.m.length) throw new Error("Toque na página, no lugar onde quer colocar a marca.");
-  if (e.m.some((m) => m.t === "assinatura") && !e.a) throw new Error("Crie a assinatura primeiro.");
+  if (!e.m.length) throw new Error(tx("Toque na página, no lugar onde quer colocar a marca."));
+  if (e.m.some((m) => m.t === "assinatura") && !e.a) throw new Error(tx("Crie a assinatura primeiro."));
   const doc = await abrir(dados, senha);
   const fonte = await doc.embedFont(StandardFonts.Helvetica);
   const assinatura = e.a ? await doc.embedPng(bytesDaAssinatura(e.a)) : null;
@@ -231,10 +232,10 @@ export async function reparar(dados: Uint8Array, senha?: string): Promise<Uint8A
   try { doc = await PDFDocument.load(dados, { password: senha, ignoreEncryption: false, throwOnInvalidObject: false, updateMetadata: false }); }
   catch (e) {
     const m = e instanceof Error ? e.message : String(e);
-    if (/encrypt|password/i.test(m)) throw new SenhaDoPdf(senha ? "Senha incorreta." : "Este PDF tem senha.");
-    throw new Error("Este PDF está danificado demais para consertar.");
+    if (/encrypt|password/i.test(m)) throw new SenhaDoPdf(senha ? tx("Senha incorreta.") : tx("Este PDF tem senha."));
+    throw new Error(tx("Este PDF está danificado demais para consertar."));
   }
-  if (doc.getPageCount() < 1) throw new Error("Não encontrei páginas neste PDF.");
+  if (doc.getPageCount() < 1) throw new Error(tx("Não encontrei páginas neste PDF."));
   return doc.save(SALVAR);
 }
 
@@ -251,7 +252,7 @@ export interface OpcoesSenha { senha: string; proprietario?: string; permitirImp
 
 /** Protege com senha (criptografia do próprio PDF). */
 export async function proteger(dados: Uint8Array, o: OpcoesSenha): Promise<Uint8Array> {
-  if (o.senha.length < 4) throw new Error("Use uma senha com pelo menos 4 caracteres.");
+  if (o.senha.length < 4) throw new Error(tx("Use uma senha com pelo menos 4 caracteres."));
   const doc = await abrir(dados);
   doc.encrypt({
     userPassword: o.senha, ownerPassword: o.proprietario || o.senha + "·vindex",
@@ -288,7 +289,7 @@ export interface OpcoesImagens { pagina?: "a4" | "carta" | "imagem"; orientacao?
 
 /** Uma imagem por página. "imagem" = a página tem o tamanho da própria imagem. Medidas em pontos (1/72 pol). */
 export async function imagensParaPdf(imagens: ImagemParaPdf[], o: OpcoesImagens = {}): Promise<Uint8Array> {
-  if (!imagens.length) throw new Error("Escolha pelo menos uma imagem.");
+  if (!imagens.length) throw new Error(tx("Escolha pelo menos uma imagem."));
   const doc = await PDFDocument.create();
   const fonte = imagens.some((i) => i.palavras?.length) ? await doc.embedFont(StandardFonts.Helvetica) : null;
   const tipo = o.pagina ?? "a4", margem = Math.max(0, Math.min(100, o.margem ?? (tipo === "imagem" ? 0 : 24)));
@@ -330,7 +331,7 @@ export async function tornarPesquisavel(dados: Uint8Array, lidas: PaginaLida[], 
     camadaDeTexto(pg, fonte, l.palavras, l.largura, l.altura, 0, 0, width, height);
     feitas++;
   }
-  if (!feitas) throw new Error("Não consegui reconhecer texto nesse PDF. Confira se o idioma escolhido é o do documento.");
+  if (!feitas) throw new Error(tx("Não consegui reconhecer texto nesse PDF. Confira se o idioma escolhido é o do documento."));
   return { dados: await doc.save(SALVAR), paginas: feitas };
 }
 

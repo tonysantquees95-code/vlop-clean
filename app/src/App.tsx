@@ -44,7 +44,7 @@ import { BarraSuite, useRecolhida } from "./BarraSuite";
 import { Widgets } from "./telas/Widgets";
 import { PdfTela } from "./telas/Pdf";
 import { PerguntaPrincipal } from "./telas/Principal";
-import { useT } from "./i18n";
+import { useT, t as tx, tf } from "./i18n";
 
 const ABAS: readonly { id: string; rotulo: string; icone: NomeIcone }[] = [
   { id: "painel", rotulo: "Painel", icone: "painel" },
@@ -196,7 +196,7 @@ export function App() {
       try {
         const feitos = await atualizarSuiteAuto(motor);
         try { localStorage.setItem("vindex.suite.ultima", String(Date.now())); } catch { /* ok */ }
-        if (vivo && feitos.length) setAvisoAtualizacao(`Atualizando sozinho: ${feitos.join(", ")}.`);
+        if (vivo && feitos.length) setAvisoAtualizacao(tf`Atualizando sozinho: ${feitos.join(", ")}.`);
       } catch { /* sem internet: tenta no próximo ciclo */ }
     };
     void ciclo();
@@ -212,7 +212,7 @@ export function App() {
       try {
         const novos = conferirNovos(await motor.appsInstalados()).filter((a) => a.foraDaLoja);
         if (!vivo) return;
-        if (novos.length) setAlertaApps(`App novo instalado fora da loja e fora do Vlop Clean: ${novos.map((a) => a.nome).join(", ")}. Se não foi você, confira em Segurança.`);
+        if (novos.length) setAlertaApps(tf`App novo instalado fora da loja e fora do Vlop Clean: ${novos.map((a) => a.nome).join(", ")}. Se não foi você, confira em Segurança.`);
         if (relatorioVencido(relatorioSalvo(), Date.now())) await gerarRelatorio(motor, novos.map((a) => a.nome));
       } catch { /* sem permissão ou sem leitura: tenta na próxima abertura */ }
     })();
@@ -267,7 +267,7 @@ export function App() {
           let r: { ok: boolean; resumo: string; dados?: unknown };
           try { r = await executarPedido(motor, p.comando); } catch (e) { r = { ok: false, resumo: e instanceof Error ? e.message : String(e) }; }
           await responderPedido(sessao.token, p.id, r);
-          if (vivo) setUltimoPedido(`Mayvis AI pediu “${p.comando === "otimizar" ? "otimizar" : "diagnóstico"}”: ${r.resumo}`);
+          if (vivo) setUltimoPedido(tf`Mayvis AI pediu “${p.comando === "otimizar" ? "otimizar" : tx("diagnóstico")}”: ${r.resumo}`);
         }
       } catch (e) {
         if (e instanceof ErroConta && e.status === 401 && vivo) definir(null);
@@ -314,8 +314,8 @@ export function App() {
   const doMenu = {
     nome: "Vlop Clean", sub: "Universal Tools", aba, logo: <LogoVivo tam={42} />,
     itens: abas.map((a) => ({ id: a.id, rotulo: t(a.rotulo), icone: <Icone nome={a.icone} tam={19} /> })),
-    grupos: [["Meu aparelho", ["painel", "otimizar", "desempenho", "widgets"]], ["Arquivos", ["arquivos", "pdf", "regras", "descompactar", "apps"]], ["Proteção e conta", ["seguranca", "cofre", "ajustes", "conta"]]] as const,
-    atalhos: ([["otimizar", "Otimizar"], ["arquivos", "Arquivos"], ["pdf", "PDF"], ["seguranca", "Segurança"]] as const).flatMap(([id, rotulo]) => abas.filter((a) => a.id === id).map((a) => ({ rotulo: t(rotulo), icone: <Icone nome={a.icone} tam={20} />, fazer: () => ir2(a.id) }))),
+    grupos: [[tx("Meu aparelho"), ["painel", "otimizar", "desempenho", "widgets"]], [tx("Arquivos"), ["arquivos", "pdf", "regras", "descompactar", "apps"]], [tx("Proteção e conta"), ["seguranca", "cofre", "ajustes", "conta"]]] as const,
+    atalhos: ([["otimizar", tx("Otimizar")], ["arquivos", tx("Arquivos")], ["pdf", "PDF"], ["seguranca", tx("Segurança")]] as const).flatMap(([id, rotulo]) => abas.filter((a) => a.id === id).map((a) => ({ rotulo: t(rotulo), icone: <Icone nome={a.icone} tam={20} />, fazer: () => ir2(a.id) }))),
     rodape: BUILD ? `${t("Versão")} 1.${BUILD}` : t("Versão de desenvolvimento")
   };
   return (
@@ -339,15 +339,14 @@ export function App() {
         {sessao ? <button onClick={() => setAba("conta")} aria-label={t("Minha conta")} className="grid size-10 flex-none place-items-center rounded-full bg-neon/15 text-sm font-semibold text-neon">{(sessao.nome || sessao.email || "V").trim().charAt(0).toUpperCase()}</button> : <span />}
       </header>
       {demo && <div className="mb-3"><Aviso>{t("Modo demonstração: os números são de exemplo. Instale o Vlop Clean no Windows ou no Android para ler o seu aparelho de verdade.")}</Aviso></div>}
-      {sessao && !liberado && <div className="mb-3"><Aviso tom="erro">{t(sessao.licenca.acesso ? "O seu plano não inclui o Vlop Clean. Na aba Conta você escolhe o pacote Mayvis AI + Vlop Clean (R$ 70) ou o Completo (R$ 100)." : "A licença do seu Vetorial ID não está ativa. Abra a aba Conta para renovar ou assinar.")}</Aviso></div>}
+      {sessao && !liberado && <div className="mb-3"><Aviso tom="erro">{t(sessao.licenca.acesso ? "O seu plano não inclui o Vlop Clean. Na aba Conta você vê os planos que incluem." : "A licença do seu Vetorial ID não está ativa. Abra a aba Conta para renovar ou assinar.")}</Aviso></div>}
       {sessao && liberado && sessao.licenca.renovar && <div className="mb-3"><Aviso>{t("Sua licença está perto de vencer. Renove pela Mayvis AI.")}</Aviso></div>}
-      {ultimoPedido && <div className="mb-3"><Aviso tom="ok">{ultimoPedido}</Aviso></div>}
+      {ultimoPedido && <div className="mb-3"><Aviso tom="ok">{tx(ultimoPedido)}</Aviso></div>}
       {nova && <AtualizacaoAviso nova={nova} baixarSozinho={baixarAgora === nova.numero || (ajustes.autoAtualizar && (motor.plataforma !== "android" || instalarLiberado))} aoSemSuporte={() => void atualizar(nova)} />}
       {avisoAtualizacao && <div className="mb-3"><Aviso tom="ok">{avisoAtualizacao}</Aviso></div>}
       {alertaApps && <div className="mb-3"><Aviso>{alertaApps}</Aviso></div>}
       {arrumado.length > 0 && (
-        <div className="mb-3"><Aviso tom="ok">O Vlop Clean organizou {arrumado.length} arquivo(s) sozinho.
-          <button className="ml-2 underline" onClick={() => { void motor.desfazer(arrumado).then(() => setArrumado([])); }}>{t("Desfazer")}</button>
+        <div className="mb-3"><Aviso tom="ok">{tx("O Vlop Clean organizou")}{" "}{arrumado.length}{" "}{tx("arquivo(s) sozinho.")}<button className="ml-2 underline" onClick={() => { void motor.desfazer(arrumado).then(() => setArrumado([])); }}>{t("Desfazer")}</button>
           <button className="ml-3 opacity-70 underline" onClick={() => setArrumado([])}>{t("Ok")}</button></Aviso></div>
       )}
       <main className="flex-1">{demo || liberado || aba === "conta" || aba === "ajustes" || aba === "cofre" ? telas[aba] : null}</main>

@@ -5,6 +5,7 @@ import { VerPlanilha } from "./VerPlanilha";
 import { extensaoDe } from "./formatos";
 import { escapar } from "./xml";
 import { paginaHtml } from "./impressao";
+import { t } from "../i18n";
 
 /** Decodifica como UTF-8 e, se não for, como Windows-1252 (arquivos antigos em português). */
 export function decodificarTexto(d: Uint8Array): { texto: string; utf8: boolean } {
@@ -30,9 +31,9 @@ export function VerTexto(p: PropsVisualizador) {
   const cls = `w-full flex-1 resize-none rounded-2xl border p-4 font-mono text-[13px] leading-relaxed outline-none ${p.noite ? "border-borda bg-fundo text-texto" : "border-borda bg-white text-neutral-900"}`;
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 p-3">
-      {!inicial.utf8 && <p className="rounded-xl border border-aviso/30 bg-aviso/10 px-3 py-2 text-xs text-aviso">Este arquivo está em uma codificação antiga. Ao salvar, ele passa para UTF-8 (acentos continuam certos).</p>}
+      {!inicial.utf8 && <p className="rounded-xl border border-aviso/30 bg-aviso/10 px-3 py-2 text-xs text-aviso">{t("Este arquivo está em uma codificação antiga. Ao salvar, ele passa para UTF-8 (acentos continuam certos).")}</p>}
       <textarea className={cls} value={texto} readOnly={!p.editando} spellCheck={false}
-        aria-label="Texto do arquivo" onChange={(e) => { setTexto(e.target.value); if (!mudou.current) { mudou.current = true; p.aoMudar(); } }} />
+        aria-label={t("Texto do arquivo")} onChange={(e) => { setTexto(e.target.value); if (!mudou.current) { mudou.current = true; p.aoMudar(); } }} />
     </div>
   );
 }
@@ -40,7 +41,7 @@ export function VerTexto(p: PropsVisualizador) {
 /** CSV/TSV abre como tabela; os demais textos abrem no editor simples. */
 export function VerCsv(p: PropsVisualizador) {
   const planilha = useMemo(() => { try { return Csv.abrir(p.dados, p.nome); } catch { return null; } }, [p.dados, p.nome]);
-  useEffect(() => { if (!planilha) p.aoErro("Não consegui ler essa tabela."); }, [planilha, p]);
+  useEffect(() => { if (!planilha) p.aoErro(t("Não consegui ler essa tabela.")); }, [planilha, p]);
   return planilha ? <VerPlanilha {...p} planilha={planilha} /> : null;
 }
 export const ehCsv = (nome: string) => ["csv", "tsv"].includes(extensaoDe(nome));

@@ -10,6 +10,7 @@ import { registrarVoltar } from "../voltar";
 import { ImportarDoChrome } from "../cofre/ImportarDoChrome";
 import { cabeNoCofre } from "../cofre/importar.ts";
 import { Aviso, Botao, Cartao } from "../ui";
+import { t as tx } from "../i18n";
 
 const campo = "min-h-11 w-full rounded-xl border border-borda bg-black/20 px-3 text-sm outline-none focus:border-neon";
 const ROTULO: Record<TipoDeItem, string> = { senha: "Senha de site ou app", cartao: "Cartão ou banco", nota: "Nota segura", chave: "Chave ou token" };
@@ -23,14 +24,14 @@ interface Guardado { pacote: string; versao: number; pendente: boolean }
 const chaveLocal = (email: string) => `vindex.cofre.${email.toLowerCase()}`;
 const lerLocal = (email: string): Guardado | null => { try { return JSON.parse(localStorage.getItem(chaveLocal(email)) ?? "null") as Guardado | null; } catch { return null; } };
 const gravarLocal = (email: string, g: Guardado | null) => { try { if (g) localStorage.setItem(chaveLocal(email), JSON.stringify(g)); else localStorage.removeItem(chaveLocal(email)); } catch { /* sem armazenamento */ } };
-const mensagem = (e: unknown) => (e instanceof ErroConta || e instanceof ErroDoCofre || e instanceof Error ? e.message : "Não deu certo.");
+const mensagem = (e: unknown) => (e instanceof ErroConta || e instanceof ErroDoCofre || e instanceof Error ? e.message : tx("Não deu certo."));
 
 function Forca({ senha }: { senha: string }) {
   const f = forcaDaSenha(senha);
   return (
     <div className="mt-1.5" aria-live="polite">
       <div className="flex gap-1">{[0, 1, 2, 3].map((i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${senha && i < Math.max(1, f) ? COR_FORCA[f] : "bg-white/10"}`} />)}</div>
-      <div className="mt-1 text-xs text-suave">{senha ? FORCA[f] : "Use 12 ou mais caracteres, de preferência uma frase."}</div>
+      <div className="mt-1 text-xs text-suave">{senha ? tx(FORCA[f]!) : tx("Use 12 ou mais caracteres, de preferência uma frase.")}</div>
     </div>
   );
 }
@@ -71,7 +72,7 @@ export function Cofre({ sessao }: { sessao: Sessao | null }) {
     } catch (e) {
       if (local && !(e instanceof ErroConta && e.status > 0 && e.status < 500)) {
         pacote.current = desempacotar(local.pacote); versao.current = local.versao; setPendente(local.pendente);
-        aviso("Sem conexão: abri a cópia guardada neste aparelho. As mudanças sobem quando a internet voltar.", "aviso");
+        aviso(tx("Sem conexão: abri a cópia guardada neste aparelho. As mudanças sobem quando a internet voltar."), "aviso");
         return true;
       }
       throw e;
@@ -122,7 +123,7 @@ export function Cofre({ sessao }: { sessao: Sessao | null }) {
         return;
       }
     }
-    throw new Error("O cofre está sendo alterado em outro aparelho. Tente de novo em instantes.");
+    throw new Error(tx("O cofre está sendo alterado em outro aparelho. Tente de novo em instantes."));
   }, [email, token]);
 
   // ---------------------------------------------------------------- trancar
@@ -140,10 +141,10 @@ export function Cofre({ sessao }: { sessao: Sessao | null }) {
     const toque = () => { ultimoToque.current = Date.now(); };
     const visib = () => {
       if (document.hidden) foraDesde.current = Date.now();
-      else if (foraDesde.current && Date.now() - foraDesde.current > (escolhendo.current ? ESCOLHENDO_MS : SEGUNDO_PLANO_MS)) trancar("Cofre trancado porque você saiu do app.");
+      else if (foraDesde.current && Date.now() - foraDesde.current > (escolhendo.current ? ESCOLHENDO_MS : SEGUNDO_PLANO_MS)) trancar(tx("Cofre trancado porque você saiu do app."));
       if (!document.hidden) { if (foraDesde.current) { escolhendo.current = false; ultimoToque.current = Date.now(); } foraDesde.current = null; }
     };
-    const relogio = setInterval(() => { if (Date.now() - ultimoToque.current > INATIVO_MS) trancar("Cofre trancado por falta de uso."); }, 10_000);
+    const relogio = setInterval(() => { if (Date.now() - ultimoToque.current > INATIVO_MS) trancar(tx("Cofre trancado por falta de uso.")); }, 10_000);
     ultimoToque.current = Date.now();
     window.addEventListener("pointerdown", toque); window.addEventListener("keydown", toque); document.addEventListener("visibilitychange", visib);
     return () => { clearInterval(relogio); window.removeEventListener("pointerdown", toque); window.removeEventListener("keydown", toque); document.removeEventListener("visibilitychange", visib); void protegerTela(false); };
@@ -168,8 +169,8 @@ export function Cofre({ sessao }: { sessao: Sessao | null }) {
     try { await f(); } catch (e) { aviso(mensagem(e)); } finally { setOcupado(false); }
   }
 
-  if (!sessao) return <Aviso>Entre com o seu Vetorial ID (aba Conta) para usar o cofre: ele fica ligado à sua conta e aparece em qualquer aparelho em que você entrar.</Aviso>;
-  if (etapa === "carregando") return <div className="py-10 text-center text-sm text-suave">Abrindo o cofre…</div>;
+  if (!sessao) return <Aviso>{tx("Entre com o seu Vetorial ID (aba Conta) para usar o cofre: ele fica ligado à sua conta e aparece em qualquer aparelho em que você entrar.")}</Aviso>;
+  if (etapa === "carregando") return <div className="py-10 text-center text-sm text-suave">{tx("Abrindo o cofre…")}</div>;
 
   const aviso_ = msg && <Aviso tom={msg.tom}>{msg.t}</Aviso>;
 
@@ -187,9 +188,9 @@ export function Cofre({ sessao }: { sessao: Sessao | null }) {
   // ---------------------------------------------------------------- trancado
   if (etapa === "trancado" || etapa === "recuperar") return (
     <Trancado recuperar={etapa === "recuperar"} aviso={aviso_} ocupado={ocupado} bio={bio}
-      aoSenha={(s) => rodar(async () => { if (!pacote.current) throw new Error("Cofre não encontrado."); await depoisDeAbrir(await abrirComSenha(pacote.current, s)); })}
+      aoSenha={(s) => rodar(async () => { if (!pacote.current) throw new Error(tx("Cofre não encontrado.")); await depoisDeAbrir(await abrirComSenha(pacote.current, s)); })}
       aoDigital={() => rodar(async () => {
-        if (!pacote.current) throw new Error("Cofre não encontrado.");
+        if (!pacote.current) throw new Error(tx("Cofre não encontrado."));
         try { await depoisDeAbrir(await abrirComChave(pacote.current, await abrirComBio(email))); }
         catch (e) {
           const c = (e as { codigo?: string }).codigo;
@@ -199,13 +200,13 @@ export function Cofre({ sessao }: { sessao: Sessao | null }) {
         }
       })}
       aoRecuperar={(cod, nova) => rodar(async () => {
-        if (!pacote.current) throw new Error("Cofre não encontrado.");
+        if (!pacote.current) throw new Error(tx("Cofre não encontrado."));
         const a = await abrirComRecuperacao(pacote.current, cod);
         const p2 = await trocarSenha(pacote.current, a.dek, nova);
         const r = await cofreNuvem.gravar(token, empacotar(p2), versao.current);
         pacote.current = p2; versao.current = r.versao; gravarLocal(email, { pacote: empacotar(p2), versao: r.versao, pendente: false });
         await desativarBio(email);
-        dek.current = a.dek; setItens(a.itens); setEtapa("aberto"); aviso("Senha trocada. Gere um código de recuperação novo em “Segurança do cofre”.", "ok");
+        dek.current = a.dek; setItens(a.itens); setEtapa("aberto"); aviso(tx("Senha trocada. Gere um código de recuperação novo em “Segurança do cofre”."), "ok");
       })}
       aoAlternar={() => { setMsg(null); setEtapa(etapa === "trancado" ? "recuperar" : "trancado"); }} />
   );
@@ -217,11 +218,11 @@ export function Cofre({ sessao }: { sessao: Sessao | null }) {
       aoTrancar={() => trancar()}
       aoEscolherArquivo={() => { escolhendo.current = true; ultimoToque.current = Date.now(); }}
       aoImportar={async (novos) => {
-        if (!pacote.current || !dek.current) return "O cofre trancou. Abra de novo e escolha o arquivo outra vez.";
+        if (!pacote.current || !dek.current) return tx("O cofre trancou. Abra de novo e escolha o arquivo outra vez.");
         setOcupado(true); setMsg(null);
         try {
           const lista = [...itens, ...novos];
-          if (!(await cabeNoCofre(pacote.current, dek.current, lista))) return "Não cabe: o cofre tem um limite de 1 MB. Nada foi importado. Apague do arquivo as senhas que não usa mais e tente de novo.";
+          if (!(await cabeNoCofre(pacote.current, dek.current, lista))) return tx("Não cabe: o cofre tem um limite de 1 MB. Nada foi importado. Apague do arquivo as senhas que não usa mais e tente de novo.");
           await sincronizar(lista);
           return "";
         } catch (e) { return mensagem(e); } finally { setOcupado(false); }
@@ -229,14 +230,14 @@ export function Cofre({ sessao }: { sessao: Sessao | null }) {
       aoSalvarItem={(it) => salvar([...itens.filter((x) => x.id !== it.id), { ...it, atualizado: Date.now() }])}
       aoApagarItem={(id) => salvar(itens.map((x) => (x.id === id ? { ...x, apagado: true, titulo: "", usuario: "", segredo: "", url: "", notas: "", atualizado: Date.now() } : x)))}
       aoTentarDeNovo={() => salvar(itens)}
-      aoAtivarBio={() => rodar(async () => { if (!dek.current) return; try { await ativarBio(email, dek.current); setBio(await estadoBio(email)); aviso("Desbloqueio por digital, rosto ou padrão ativado neste aparelho.", "ok"); } catch (e) { if ((e as { codigo?: string }).codigo !== "cancelado") throw e; } })}
-      aoDesativarBio={() => rodar(async () => { await desativarBio(email); setBio(await estadoBio(email)); aviso("Desbloqueio por digital desativado.", "ok"); })}
+      aoAtivarBio={() => rodar(async () => { if (!dek.current) return; try { await ativarBio(email, dek.current); setBio(await estadoBio(email)); aviso(tx("Desbloqueio por digital, rosto ou padrão ativado neste aparelho."), "ok"); } catch (e) { if ((e as { codigo?: string }).codigo !== "cancelado") throw e; } })}
+      aoDesativarBio={() => rodar(async () => { await desativarBio(email); setBio(await estadoBio(email)); aviso(tx("Desbloqueio por digital desativado."), "ok"); })}
       aoTrocarSenha={(nova) => rodar(async () => {
         if (!pacote.current || !dek.current) return;
         const p2 = await trocarSenha(pacote.current, dek.current, nova);
         const r = await cofreNuvem.gravar(token, empacotar(p2), versao.current);
         pacote.current = p2; versao.current = r.versao; gravarLocal(email, { pacote: empacotar(p2), versao: r.versao, pendente: false });
-        aviso("Senha do cofre trocada. Nos outros aparelhos use a nova senha.", "ok");
+        aviso(tx("Senha do cofre trocada. Nos outros aparelhos use a nova senha."), "ok");
       })}
       aoNovoCodigo={() => rodar(async () => {
         if (!pacote.current || !dek.current) return;
@@ -248,7 +249,7 @@ export function Cofre({ sessao }: { sessao: Sessao | null }) {
       aoApagarCofre={() => rodar(async () => {
         await cofreNuvem.apagar(token); gravarLocal(email, null); await desativarBio(email);
         pacote.current = null; versao.current = 0; dek.current?.fill(0); dek.current = null; setItens([]); setEtapa("criar");
-        aviso("Cofre apagado de vez.", "ok");
+        aviso(tx("Cofre apagado de vez."), "ok");
       })} />
   );
 }
@@ -258,22 +259,22 @@ function Criar({ aviso, ocupado, aoCriar }: { aviso: React.ReactNode; ocupado: b
   const [s1, setS1] = useState(""), [s2, setS2] = useState(""), [erro, setErro] = useState("");
   const enviar = (e: React.FormEvent) => {
     e.preventDefault();
-    if (s1.length < 10) return setErro("Use pelo menos 10 caracteres.");
-    if (s1 !== s2) return setErro("As duas senhas não são iguais.");
+    if (s1.length < 10) return setErro(tx("Use pelo menos 10 caracteres."));
+    if (s1 !== s2) return setErro(tx("As duas senhas não são iguais."));
     setErro(""); aoCriar(s1);
   };
   return (
     <div className="mx-auto max-w-md space-y-4">
       {aviso}
-      <Cartao titulo="Criar o seu cofre">
-        <p className="mb-3 text-sm text-suave">Guarde senhas, cartões, chaves e notas. Tudo é cifrado <b className="text-texto">aqui no seu aparelho</b> antes de subir: nem o servidor nem a Vetorial Tech conseguem ler. Ele aparece em qualquer aparelho em que você entrar com o seu Vetorial ID.</p>
+      <Cartao titulo={tx("Criar o seu cofre")}>
+        <p className="mb-3 text-sm text-suave">{tx("Guarde senhas, cartões, chaves e notas. Tudo é cifrado")}{" "}<b className="text-texto">{tx("aqui no seu aparelho")}</b>{" "}{tx("antes de subir: nem o servidor nem a Vetorial Tech conseguem ler. Ele aparece em qualquer aparelho em que você entrar com o seu Vetorial ID.")}</p>
         <form onSubmit={enviar} className="space-y-3">
-          <div><input className={campo} type="password" autoComplete="new-password" placeholder="Senha do cofre" value={s1} onChange={(e) => setS1(e.target.value)} /><Forca senha={s1} /></div>
-          <input className={campo} type="password" autoComplete="new-password" placeholder="Repita a senha" value={s2} onChange={(e) => setS2(e.target.value)} />
+          <div><input className={campo} type="password" autoComplete="new-password" placeholder={tx("Senha do cofre")} value={s1} onChange={(e) => setS1(e.target.value)} /><Forca senha={s1} /></div>
+          <input className={campo} type="password" autoComplete="new-password" placeholder={tx("Repita a senha")} value={s2} onChange={(e) => setS2(e.target.value)} />
           {erro && <Aviso tom="erro">{erro}</Aviso>}
-          <Botao variante="primario" className="w-full" disabled={ocupado || !s1}>{ocupado ? "Criando…" : "Criar cofre"}</Botao>
+          <Botao variante="primario" className="w-full" disabled={ocupado || !s1}>{ocupado ? tx("Criando…") : tx("Criar cofre")}</Botao>
         </form>
-        <p className="mt-3 text-xs text-suave">Esta senha é só do cofre (diferente da senha do Vetorial ID). Na próxima tela você recebe um código de recuperação: sem a senha e sem o código, ninguém consegue abrir o cofre, nem a gente.</p>
+        <p className="mt-3 text-xs text-suave">{tx("Esta senha é só do cofre (diferente da senha do Vetorial ID). Na próxima tela você recebe um código de recuperação: sem a senha e sem o código, ninguém consegue abrir o cofre, nem a gente.")}</p>
       </Cartao>
     </div>
   );
@@ -283,14 +284,14 @@ function Codigo({ codigo, aoAnotar }: { codigo: string; aoAnotar: () => void }) 
   const [ok, setOk] = useState(false), [copiado, setCopiado] = useState(false);
   return (
     <div className="mx-auto max-w-md space-y-4">
-      <Cartao titulo="Seu código de recuperação">
-        <p className="mb-3 text-sm text-suave">Se você esquecer a senha do cofre, só este código abre ele. Ele aparece <b className="text-texto">uma vez só</b>. Anote em papel e guarde fora do celular.</p>
+      <Cartao titulo={tx("Seu código de recuperação")}>
+        <p className="mb-3 text-sm text-suave">{tx("Se você esquecer a senha do cofre, só este código abre ele. Ele aparece")}{" "}<b className="text-texto">{tx("uma vez só")}</b>{tx(". Anote em papel e guarde fora do celular.")}</p>
         <div className="select-all rounded-2xl border border-neon/30 bg-neon/5 px-3 py-4 text-center font-mono text-base tracking-wider text-neon">{codigo}</div>
         <div className="mt-3 flex gap-2">
-          <Botao className="flex-1" onClick={() => { void navigator.clipboard?.writeText(codigo).then(() => setCopiado(true)).catch(() => undefined); }}>{copiado ? "Copiado" : "Copiar"}</Botao>
+          <Botao className="flex-1" onClick={() => { void navigator.clipboard?.writeText(codigo).then(() => setCopiado(true)).catch(() => undefined); }}>{copiado ? tx("Copiado") : tx("Copiar")}</Botao>
         </div>
-        <label className="mt-4 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1 size-4" checked={ok} onChange={(e) => setOk(e.target.checked)} />Anotei o código em um lugar seguro.</label>
-        <Botao variante="primario" className="mt-3 w-full" disabled={!ok} onClick={aoAnotar}>Continuar</Botao>
+        <label className="mt-4 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1 size-4" checked={ok} onChange={(e) => setOk(e.target.checked)} />{tx("Anotei o código em um lugar seguro.")}</label>
+        <Botao variante="primario" className="mt-3 w-full" disabled={!ok} onClick={aoAnotar}>{tx("Continuar")}</Botao>
       </Cartao>
     </div>
   );
@@ -306,23 +307,23 @@ function Trancado({ recuperar, aviso, ocupado, bio, aoSenha, aoDigital, aoRecupe
   return (
     <div className="mx-auto max-w-md space-y-4">
       {aviso}
-      <Cartao titulo={recuperar ? "Recuperar o cofre" : "Cofre trancado"}>
+      <Cartao titulo={recuperar ? tx("Recuperar o cofre") : tx("Cofre trancado")}>
         {!recuperar ? (
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); aoSenha(senha); setSenha(""); }}>
-            {bio.ativo && <Botao type="button" variante="primario" className="w-full" disabled={ocupado} onClick={aoDigital}><Icone nome="seguranca" tam={18} />Abrir com digital, rosto ou padrão</Botao>}
-            <input className={campo} type="password" autoComplete="current-password" placeholder="Senha do cofre" value={senha} onChange={(e) => setSenha(e.target.value)} />
-            <Botao variante={bio.ativo ? "suave" : "primario"} className="w-full" disabled={ocupado || !senha}>{ocupado ? "Abrindo…" : "Abrir com a senha"}</Botao>
+            {bio.ativo && <Botao type="button" variante="primario" className="w-full" disabled={ocupado} onClick={aoDigital}><Icone nome="seguranca" tam={18} />{tx("Abrir com digital, rosto ou padrão")}</Botao>}
+            <input className={campo} type="password" autoComplete="current-password" placeholder={tx("Senha do cofre")} value={senha} onChange={(e) => setSenha(e.target.value)} />
+            <Botao variante={bio.ativo ? "suave" : "primario"} className="w-full" disabled={ocupado || !senha}>{ocupado ? tx("Abrindo…") : tx("Abrir com a senha")}</Botao>
           </form>
         ) : (
-          <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (nova.length < 10) return setErro("A senha nova precisa de pelo menos 10 caracteres."); setErro(""); aoRecuperar(cod, nova); }}>
-            <p className="text-sm text-suave">Digite o código de recuperação que você anotou e escolha uma senha nova.</p>
+          <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (nova.length < 10) return setErro(tx("A senha nova precisa de pelo menos 10 caracteres.")); setErro(""); aoRecuperar(cod, nova); }}>
+            <p className="text-sm text-suave">{tx("Digite o código de recuperação que você anotou e escolha uma senha nova.")}</p>
             <input className={`${campo} font-mono uppercase`} autoComplete="off" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-X" value={cod} onChange={(e) => setCod(e.target.value)} />
-            <div><input className={campo} type="password" autoComplete="new-password" placeholder="Senha nova do cofre" value={nova} onChange={(e) => setNova(e.target.value)} /><Forca senha={nova} /></div>
+            <div><input className={campo} type="password" autoComplete="new-password" placeholder={tx("Senha nova do cofre")} value={nova} onChange={(e) => setNova(e.target.value)} /><Forca senha={nova} /></div>
             {erro && <Aviso tom="erro">{erro}</Aviso>}
-            <Botao variante="primario" className="w-full" disabled={ocupado || !cod || !nova}>{ocupado ? "Verificando…" : "Recuperar e abrir"}</Botao>
+            <Botao variante="primario" className="w-full" disabled={ocupado || !cod || !nova}>{ocupado ? tx("Verificando…") : tx("Recuperar e abrir")}</Botao>
           </form>
         )}
-        <button type="button" className="mt-3 w-full text-center text-sm text-neon" onClick={aoAlternar}>{recuperar ? "Voltar" : "Esqueci a senha"}</button>
+        <button type="button" className="mt-3 w-full text-center text-sm text-neon" onClick={aoAlternar}>{recuperar ? tx("Voltar") : tx("Esqueci a senha")}</button>
       </Cartao>
     </div>
   );
@@ -352,24 +353,24 @@ function Aberto(p: {
   return (
     <div className="mx-auto max-w-2xl space-y-3">
       {p.aviso}
-      {p.pendente && <Aviso>Há mudanças que ainda não subiram para a nuvem. <button className="underline" onClick={p.aoTentarDeNovo}>Tentar agora</button></Aviso>}
+      {p.pendente && <Aviso>{tx("Há mudanças que ainda não subiram para a nuvem.")}{" "}<button className="underline" onClick={p.aoTentarDeNovo}>{tx("Tentar agora")}</button></Aviso>}
       <div className="flex gap-2">
-        <input className={campo} type="search" placeholder="Buscar no cofre" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar no cofre" />
-        <Botao onClick={p.aoTrancar} aria-label="Trancar o cofre">Trancar</Botao>
+        <input className={campo} type="search" placeholder={tx("Buscar no cofre")} value={busca} onChange={(e) => setBusca(e.target.value)} aria-label={tx("Buscar no cofre")} />
+        <Botao onClick={p.aoTrancar} aria-label={tx("Trancar o cofre")}>{tx("Trancar")}</Botao>
       </div>
       <div className="flex gap-2">
-        <Botao variante="primario" className="flex-1" onClick={() => setEditando(novoItem("senha"))}>+ Novo item</Botao>
-        <Botao onClick={() => setAjustes(true)}>Segurança do cofre</Botao>
+        <Botao variante="primario" className="flex-1" onClick={() => setEditando(novoItem("senha"))}>{tx("+ Novo item")}</Botao>
+        <Botao onClick={() => setAjustes(true)}>{tx("Segurança do cofre")}</Botao>
       </div>
-      <Botao className="w-full" onClick={() => setImportando(true)}>Importar senhas do Chrome</Botao>
+      <Botao className="w-full" onClick={() => setImportando(true)}>{tx("Importar senhas do Chrome")}</Botao>
       {lista.length === 0 ? (
-        <Cartao><p className="py-6 text-center text-sm text-suave">{p.itens.some((i) => !i.apagado) ? "Nada encontrado." : "O cofre está vazio. Toque em “Novo item” para guardar a primeira senha."}</p></Cartao>
+        <Cartao><p className="py-6 text-center text-sm text-suave">{p.itens.some((i) => !i.apagado) ? tx("Nada encontrado.") : tx("O cofre está vazio. Toque em “Novo item” para guardar a primeira senha.")}</p></Cartao>
       ) : (
         <ul className="space-y-2">
           {lista.map((i) => (
             <li key={i.id}><button className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-borda bg-white/[0.03] px-3 py-2 text-left hover:bg-white/5" onClick={() => setVer(i)}>
               <span className="grid size-10 flex-none place-items-center rounded-xl bg-neon/10 text-neon"><Icone nome="cofre" tam={20} /></span>
-              <span className="min-w-0"><span className="block truncate text-[15px] font-medium">{i.titulo || "(sem nome)"}</span><span className="block truncate text-xs text-suave">{i.usuario || ROTULO[i.tipo]}</span></span>
+              <span className="min-w-0"><span className="block truncate text-[15px] font-medium">{i.titulo || tx("(sem nome)")}</span><span className="block truncate text-xs text-suave">{i.usuario || tx(ROTULO[i.tipo])}</span></span>
             </button></li>
           ))}
         </ul>
@@ -388,22 +389,22 @@ function Detalhe({ item, aoVoltar, aoEditar, aoApagar }: { item: Item; aoVoltar:
     <div className="rounded-xl border border-borda px-3 py-2">
       <div className="text-xs text-suave">{rotulo}</div>
       <div className="flex items-center gap-2"><div className={`min-w-0 flex-1 break-all text-sm ${segredo && !mostrar ? "tracking-widest" : ""}`}>{segredo && !mostrar ? "••••••••••" : valor}</div>
-        {segredo && <button className="text-xs text-neon" onClick={() => setMostrar((m) => !m)}>{mostrar ? "Ocultar" : "Mostrar"}</button>}
-        <button className="text-xs text-neon" onClick={() => copiar(valor, () => { setCopiado(rotulo); setTimeout(() => setCopiado(""), 2500); })}>{copiado === rotulo ? "Copiado" : "Copiar"}</button></div>
+        {segredo && <button className="text-xs text-neon" onClick={() => setMostrar((m) => !m)}>{mostrar ? tx("Ocultar") : tx("Mostrar")}</button>}
+        <button className="text-xs text-neon" onClick={() => copiar(valor, () => { setCopiado(rotulo); setTimeout(() => setCopiado(""), 2500); })}>{copiado === rotulo ? tx("Copiado") : tx("Copiar")}</button></div>
     </div>
   ) : null;
   return (
     <div className="mx-auto max-w-md space-y-3">
-      <Cartao titulo={ROTULO[item.tipo]} acao={<button className="text-sm text-neon" onClick={aoVoltar}>Voltar</button>}>
-        <h2 className="mb-3 text-lg font-semibold">{item.titulo || "(sem nome)"}</h2>
+      <Cartao titulo={tx(ROTULO[item.tipo])} acao={<button className="text-sm text-neon" onClick={aoVoltar}>{tx("Voltar")}</button>}>
+        <h2 className="mb-3 text-lg font-semibold">{item.titulo || tx("(sem nome)")}</h2>
         <div className="space-y-2">
-          {linha(item.tipo === "cartao" ? "Número ou conta" : "Usuário ou e-mail", item.usuario)}
-          {linha(item.tipo === "nota" ? "Nota" : "Senha ou código", item.segredo, true)}
-          {linha("Endereço", item.url)}
-          {linha("Observações", item.notas)}
+          {linha(item.tipo === "cartao" ? tx("Número ou conta") : tx("Usuário ou e-mail"), item.usuario)}
+          {linha(item.tipo === "nota" ? tx("Nota") : tx("Senha ou código"), item.segredo, true)}
+          {linha(tx("Endereço"), item.url)}
+          {linha(tx("Observações"), item.notas)}
         </div>
-        <p className="mt-3 text-xs text-suave">O que você copia some da área de transferência em 30 segundos.</p>
-        <div className="mt-3 flex gap-2"><Botao className="flex-1" onClick={aoEditar}>Editar</Botao>{confirmar ? <Botao variante="perigo" className="flex-1" onClick={aoApagar}>Apagar mesmo</Botao> : <Botao variante="perigo" onClick={() => setConfirmar(true)}>Apagar</Botao>}</div>
+        <p className="mt-3 text-xs text-suave">{tx("O que você copia some da área de transferência em 30 segundos.")}</p>
+        <div className="mt-3 flex gap-2"><Botao className="flex-1" onClick={aoEditar}>{tx("Editar")}</Botao>{confirmar ? <Botao variante="perigo" className="flex-1" onClick={aoApagar}>{tx("Apagar mesmo")}</Botao> : <Botao variante="perigo" onClick={() => setConfirmar(true)}>{tx("Apagar")}</Botao>}</div>
       </Cartao>
     </div>
   );
@@ -414,21 +415,21 @@ function Editor({ item, ocupado, aoCancelar, aoSalvar }: { item: Item; ocupado: 
   const mudar = <K extends keyof Item>(k: K, v: Item[K]) => setI((x) => ({ ...x, [k]: v }));
   return (
     <div className="mx-auto max-w-md space-y-3">
-      <Cartao titulo={item.titulo ? "Editar item" : "Novo item"} acao={<button className="text-sm text-neon" onClick={aoCancelar}>Cancelar</button>}>
-        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (!i.titulo.trim()) return setErro("Dê um nome para o item."); aoSalvar({ ...i, titulo: i.titulo.trim() }); }}>
-          <select className={campo} value={i.tipo} onChange={(e) => mudar("tipo", e.target.value as TipoDeItem)} aria-label="Tipo">{(Object.keys(ROTULO) as TipoDeItem[]).map((t) => <option key={t} value={t}>{ROTULO[t]}</option>)}</select>
-          <input className={campo} placeholder="Nome (ex.: Banco, Instagram da loja)" value={i.titulo} onChange={(e) => mudar("titulo", e.target.value)} />
-          {i.tipo !== "nota" && <input className={campo} placeholder={i.tipo === "cartao" ? "Número ou conta" : "Usuário ou e-mail"} autoComplete="off" value={i.usuario} onChange={(e) => mudar("usuario", e.target.value)} />}
+      <Cartao titulo={item.titulo ? tx("Editar item") : tx("Novo item")} acao={<button className="text-sm text-neon" onClick={aoCancelar}>{tx("Cancelar")}</button>}>
+        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (!i.titulo.trim()) return setErro(tx("Dê um nome para o item.")); aoSalvar({ ...i, titulo: i.titulo.trim() }); }}>
+          <select className={campo} value={i.tipo} onChange={(e) => mudar("tipo", e.target.value as TipoDeItem)} aria-label={tx("Tipo")}>{(Object.keys(ROTULO) as TipoDeItem[]).map((t) => <option key={t} value={t}>{tx(ROTULO[t])}</option>)}</select>
+          <input className={campo} placeholder={tx("Nome (ex.: Banco, Instagram da loja)")} value={i.titulo} onChange={(e) => mudar("titulo", e.target.value)} />
+          {i.tipo !== "nota" && <input className={campo} placeholder={i.tipo === "cartao" ? tx("Número ou conta") : tx("Usuário ou e-mail")} autoComplete="off" value={i.usuario} onChange={(e) => mudar("usuario", e.target.value)} />}
           <div>
-            <div className="flex gap-2"><input className={campo} type={ver ? "text" : "password"} autoComplete="off" placeholder={i.tipo === "nota" ? "Texto da nota" : "Senha ou código"} value={i.segredo} onChange={(e) => mudar("segredo", e.target.value)} />
-              <Botao type="button" onClick={() => setVer((v) => !v)}>{ver ? "Ocultar" : "Ver"}</Botao></div>
-            {i.tipo !== "nota" && <div className="mt-2 flex items-center gap-2"><Botao type="button" onClick={() => { mudar("segredo", gerarSenha()); setVer(true); }}>Gerar senha forte</Botao></div>}
+            <div className="flex gap-2"><input className={campo} type={ver ? "text" : "password"} autoComplete="off" placeholder={i.tipo === "nota" ? tx("Texto da nota") : tx("Senha ou código")} value={i.segredo} onChange={(e) => mudar("segredo", e.target.value)} />
+              <Botao type="button" onClick={() => setVer((v) => !v)}>{ver ? tx("Ocultar") : tx("Ver")}</Botao></div>
+            {i.tipo !== "nota" && <div className="mt-2 flex items-center gap-2"><Botao type="button" onClick={() => { mudar("segredo", gerarSenha()); setVer(true); }}>{tx("Gerar senha forte")}</Botao></div>}
             {i.tipo === "senha" && <Forca senha={i.segredo} />}
           </div>
-          {i.tipo !== "nota" && <input className={campo} placeholder="Endereço (opcional)" autoComplete="off" value={i.url} onChange={(e) => mudar("url", e.target.value)} />}
-          <textarea className={`${campo} min-h-20 py-2`} placeholder="Observações (opcional)" value={i.notas} onChange={(e) => mudar("notas", e.target.value)} />
+          {i.tipo !== "nota" && <input className={campo} placeholder={tx("Endereço (opcional)")} autoComplete="off" value={i.url} onChange={(e) => mudar("url", e.target.value)} />}
+          <textarea className={`${campo} min-h-20 py-2`} placeholder={tx("Observações (opcional)")} value={i.notas} onChange={(e) => mudar("notas", e.target.value)} />
           {erro && <Aviso tom="erro">{erro}</Aviso>}
-          <Botao variante="primario" className="w-full" disabled={ocupado}>{ocupado ? "Salvando…" : "Salvar no cofre"}</Botao>
+          <Botao variante="primario" className="w-full" disabled={ocupado}>{ocupado ? tx("Salvando…") : tx("Salvar no cofre")}</Botao>
         </form>
       </Cartao>
     </div>
@@ -440,29 +441,29 @@ function AjustesDoCofre(p: Parameters<typeof Aberto>[0] & { aoVoltar: () => void
   return (
     <div className="mx-auto max-w-md space-y-3">
       {p.aviso}
-      <Cartao titulo="Segurança do cofre" acao={<button className="text-sm text-neon" onClick={p.aoVoltar}>Voltar</button>}>
+      <Cartao titulo={tx("Segurança do cofre")} acao={<button className="text-sm text-neon" onClick={p.aoVoltar}>{tx("Voltar")}</button>}>
         <div className="space-y-4">
           <div>
-            <div className="text-sm font-medium">Digital, rosto ou padrão do celular</div>
-            <p className="mb-2 text-xs text-suave">{p.bio.disponivel ? "Abre o cofre sem digitar a senha. A chave fica protegida dentro do celular." : "Disponível no Android 9 ou mais novo, com bloqueio de tela ligado (digital, rosto, PIN ou padrão)."}</p>
-            {p.bio.ativo ? <Botao onClick={p.aoDesativarBio}>Desativar neste aparelho</Botao> : <Botao variante="primario" disabled={!p.bio.disponivel || p.ocupado} onClick={p.aoAtivarBio}>Ativar neste aparelho</Botao>}
+            <div className="text-sm font-medium">{tx("Digital, rosto ou padrão do celular")}</div>
+            <p className="mb-2 text-xs text-suave">{p.bio.disponivel ? tx("Abre o cofre sem digitar a senha. A chave fica protegida dentro do celular.") : tx("Disponível no Android 9 ou mais novo, com bloqueio de tela ligado (digital, rosto, PIN ou padrão).")}</p>
+            {p.bio.ativo ? <Botao onClick={p.aoDesativarBio}>{tx("Desativar neste aparelho")}</Botao> : <Botao variante="primario" disabled={!p.bio.disponivel || p.ocupado} onClick={p.aoAtivarBio}>{tx("Ativar neste aparelho")}</Botao>}
           </div>
           <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); if (nova.length >= 10 && nova === confirmar) { p.aoTrocarSenha(nova); setNova(""); setConfirmar(""); } }}>
-            <div className="text-sm font-medium">Trocar a senha do cofre</div>
-            <input className={campo} type="password" autoComplete="new-password" placeholder="Senha nova" value={nova} onChange={(e) => setNova(e.target.value)} />
+            <div className="text-sm font-medium">{tx("Trocar a senha do cofre")}</div>
+            <input className={campo} type="password" autoComplete="new-password" placeholder={tx("Senha nova")} value={nova} onChange={(e) => setNova(e.target.value)} />
             <Forca senha={nova} />
-            <input className={campo} type="password" autoComplete="new-password" placeholder="Repita a senha nova" value={confirmar} onChange={(e) => setConfirmar(e.target.value)} />
-            <Botao disabled={p.ocupado || nova.length < 10 || nova !== confirmar}>Trocar senha</Botao>
+            <input className={campo} type="password" autoComplete="new-password" placeholder={tx("Repita a senha nova")} value={confirmar} onChange={(e) => setConfirmar(e.target.value)} />
+            <Botao disabled={p.ocupado || nova.length < 10 || nova !== confirmar}>{tx("Trocar senha")}</Botao>
           </form>
           <div>
-            <div className="text-sm font-medium">Código de recuperação</div>
-            <p className="mb-2 text-xs text-suave">Gera um código novo; o antigo deixa de funcionar.</p>
-            <Botao disabled={p.ocupado} onClick={p.aoNovoCodigo}>Gerar código novo</Botao>
+            <div className="text-sm font-medium">{tx("Código de recuperação")}</div>
+            <p className="mb-2 text-xs text-suave">{tx("Gera um código novo; o antigo deixa de funcionar.")}</p>
+            <Botao disabled={p.ocupado} onClick={p.aoNovoCodigo}>{tx("Gerar código novo")}</Botao>
           </div>
           <div>
-            <div className="text-sm font-medium text-erro">Apagar o cofre</div>
-            <p className="mb-2 text-xs text-suave">Apaga tudo, em todos os aparelhos. Não tem volta.</p>
-            {apagar ? <Botao variante="perigo" disabled={p.ocupado} onClick={p.aoApagarCofre}>Apagar de vez</Botao> : <Botao variante="perigo" onClick={() => setApagar(true)}>Apagar o cofre…</Botao>}
+            <div className="text-sm font-medium text-erro">{tx("Apagar o cofre")}</div>
+            <p className="mb-2 text-xs text-suave">{tx("Apaga tudo, em todos os aparelhos. Não tem volta.")}</p>
+            {apagar ? <Botao variante="perigo" disabled={p.ocupado} onClick={p.aoApagarCofre}>{tx("Apagar de vez")}</Botao> : <Botao variante="perigo" onClick={() => setApagar(true)}>{tx("Apagar o cofre…")}</Botao>}
           </div>
         </div>
       </Cartao>

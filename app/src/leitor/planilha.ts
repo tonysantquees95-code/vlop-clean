@@ -2,6 +2,7 @@
 import JSZip from "jszip";
 import { atributo, desescapar, escapar, textoSeguro } from "./xml.ts";
 import { dataDoSerial, deslocarFormula, formatoDeData, formulaEmPortugues, formulaParaArquivo, numeroDigitado, numeroNaTela, serialDaData, type FormatoDeData } from "./formulas.ts";
+import { t as tx, tf } from "../idioma.ts";
 
 export interface Planilha {
   readonly abas: string[];
@@ -45,7 +46,7 @@ export class Xlsx implements Planilha {
   static async abrir(dados: Uint8Array): Promise<Xlsx> {
     const zip = await JSZip.loadAsync(dados);
     const wb = zip.file("xl/workbook.xml");
-    if (!wb) throw new Error("Esse arquivo não parece uma planilha do Excel (.xlsx).");
+    if (!wb) throw new Error(tx("Esse arquivo não parece uma planilha do Excel (.xlsx)."));
     const wbXml = await wb.async("string");
     const relsXml = (await zip.file("xl/_rels/workbook.xml.rels")?.async("string")) ?? "";
     const alvos = new Map<string, string>();
@@ -62,14 +63,14 @@ export class Xlsx implements Planilha {
     }
     const lista: AbaX[] = [];
     for (const m of wbXml.matchAll(/<sheet\b[^>]*>/g)) {
-      const nome = atributo(m[0], "name") ?? `Aba ${lista.length + 1}`;
+      const nome = atributo(m[0], "name") ?? tf`Aba ${lista.length + 1}`;
       const rid = /\br:id="([^"]*)"/.exec(m[0])?.[1];
       const caminho = rid ? alvos.get(rid) : undefined;
       const arq = caminho ? zip.file(caminho) : null;
       if (!caminho || !arq) continue;
       lista.push(montarAba(nome, caminho, await arq.async("string"), textos));
     }
-    if (!lista.length) throw new Error("A planilha não tem abas para mostrar.");
+    if (!lista.length) throw new Error(tx("A planilha não tem abas para mostrar."));
     const estilos = (await zip.file("xl/styles.xml")?.async("string")) ?? "";
     return new Xlsx(zip, lista, estilosDeData(estilos), /<workbookPr\b[^>]*\bdate1904="(1|true)"/.test(wbXml));
   }
@@ -92,8 +93,8 @@ export class Xlsx implements Planilha {
   }
   editar(aba: number, l: number, c: number, texto: string): void {
     const a = this.lista[aba];
-    if (!a) throw new Error("Aba não encontrada.");
-    if (l < 1 || c < 1 || l > LIMITE_LINHAS || c > LIMITE_COLUNAS) throw new Error("Célula fora do limite da planilha.");
+    if (!a) throw new Error(tx("Aba não encontrada."));
+    if (l < 1 || c < 1 || l > LIMITE_LINHAS || c > LIMITE_COLUNAS) throw new Error(tx("Célula fora do limite da planilha."));
     const t = textoSeguro(texto);
     const ref = referencia(l, c);
     const velha = a.celulas.get(ref);
@@ -279,7 +280,7 @@ export class Csv implements Planilha {
   ler(_a: number, l: number, c: number): string { return this.grade[l - 1]?.[c - 1] ?? ""; }
   paraEditar(a: number, l: number, c: number): string { return this.ler(a, l, c); }
   editar(_a: number, l: number, c: number, texto: string): void {
-    if (l < 1 || c < 1 || l > LIMITE_LINHAS || c > 2000) throw new Error("Célula fora do limite.");
+    if (l < 1 || c < 1 || l > LIMITE_LINHAS || c > 2000) throw new Error(tx("Célula fora do limite."));
     while (this.grade.length < l) this.grade.push([]);
     const linha = this.grade[l - 1];
     while (linha.length < c) linha.push("");

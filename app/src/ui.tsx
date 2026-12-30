@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { tomDoUso } from "./formato";
-import { useT } from "./i18n";
+import { useT, tf, t as tx } from "./i18n";
 
 const COR = { ok: "var(--color-ok)", aviso: "var(--color-aviso)", erro: "var(--color-erro)" } as const;
 
@@ -25,9 +25,10 @@ export function Botao({ variante = "suave", className = "", ...p }: ButtonHTMLAt
   return <button className={`${base} ${v} ${className}`} {...p} />;
 }
 
+/** Caixa de aviso. Texto simples passa pelo idioma: cobre também as mensagens que vêm prontas do Android e do computador. */
 export function Aviso({ tom = "aviso", children }: { tom?: "ok" | "aviso" | "erro"; children: ReactNode }) {
   const t = tom === "ok" ? "border-ok/30 bg-ok/10 text-ok" : tom === "erro" ? "border-erro/30 bg-erro/10 text-erro" : "border-aviso/30 bg-aviso/10 text-aviso";
-  return <div role={tom === "erro" ? "alert" : "status"} className={`rounded-xl border px-3 py-2 text-sm ${t}`}>{children}</div>;
+  return <div role={tom === "erro" ? "alert" : "status"} className={`rounded-xl border px-3 py-2 text-sm ${t}`}>{typeof children === "string" ? tx(children) : children}</div>;
 }
 
 /** Velocímetro em arco (240°) com valor de 0 a 100. */
@@ -81,7 +82,7 @@ export function AnelDeSaude({ valor, rotulo }: { valor: number; rotulo: string }
   const cor = v >= 80 ? COR.ok : v >= 55 ? COR.aviso : COR.erro;
   const R = 56, C = 2 * Math.PI * R;
   return (
-    <svg viewBox="0 0 140 140" className="mx-auto block w-44" role="img" aria-label={`${rotulo}: ${Math.round(v)} de 100`}>
+    <svg viewBox="0 0 140 140" className="mx-auto block w-44" role="img" aria-label={tf`${rotulo}: ${Math.round(v)} de 100`}>
       <g transform="rotate(-90 70 70)" fill="none" strokeLinecap="round" strokeWidth="11">
         <circle cx="70" cy="70" r={R} style={{ stroke: "var(--color-borda)" }} />
         <circle cx="70" cy="70" r={R} strokeDasharray={`${(C * v) / 100} ${C}`} style={{ stroke: cor, filter: `drop-shadow(0 0 6px ${cor})` }} />

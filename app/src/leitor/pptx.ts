@@ -2,6 +2,7 @@
 import JSZip from "jszip";
 import { atributo, desescapar, escapar, textoSeguro } from "./xml.ts";
 import { aplicarNoXml, type Atomo } from "./trocas.ts";
+import { t as tx } from "../idioma.ts";
 
 export interface ParagrafoSlide { id: number; texto: string; titulo: boolean; mudou: boolean }
 export interface Slide { numero: number; caminho: string; imagens: number; paragrafos: ParagrafoSlide[]; notas: string }
@@ -44,7 +45,7 @@ export class Pptx {
   static async abrir(dados: Uint8Array): Promise<Pptx> {
     const zip = await JSZip.loadAsync(dados);
     const pres = zip.file("ppt/presentation.xml");
-    if (!pres) throw new Error("Esse arquivo não parece uma apresentação do PowerPoint (.pptx).");
+    if (!pres) throw new Error(tx("Esse arquivo não parece uma apresentação do PowerPoint (.pptx)."));
     const presXml = await pres.async("string");
     const rels = (await zip.file("ppt/_rels/presentation.xml.rels")?.async("string")) ?? "";
     const alvo = new Map<string, string>();
@@ -78,13 +79,13 @@ export class Pptx {
       }
       slides.push({ numero: i + 1, caminho, imagens: (xml.match(/<p:pic[\s>\/]/g) ?? []).length, paragrafos, notas });
     }
-    if (!slides.length) throw new Error("A apresentação não tem slides para mostrar.");
+    if (!slides.length) throw new Error(tx("A apresentação não tem slides para mostrar."));
     return new Pptx(zip, slides, xmls);
   }
   /** `id` é a posição do parágrafo dentro do slide (a mesma de antes de editar). */
   editar(slide: number, id: number, texto: string): void {
     const s = this.slides[slide]; const p = s?.paragrafos.find((x) => x.id === id);
-    if (!s || !p) throw new Error("Trecho não encontrado.");
+    if (!s || !p) throw new Error(tx("Trecho não encontrado."));
     let n = 0;
     const xml = this.xmls.get(s.caminho)!.replace(/<p:sp>[\s\S]*?<\/p:sp>|<p:sp\s[^>]*>[\s\S]*?<\/p:sp>/g, (sp) =>
       sp.replace(RE_A_P, (par) => (n++ === id ? reescreverA(par, texto) : par)));
