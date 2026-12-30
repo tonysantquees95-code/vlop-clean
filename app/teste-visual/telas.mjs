@@ -22,6 +22,7 @@ const TAMANHOS = [
   ["tablet", 768, 1024],
   ["janela-pequena", 800, 500],
   ["janela-windows", 1280, 720],
+  ["notebook", 1366, 768],
 ];
 
 /** Dentro da página: devolve a lista de problemas encontrados na tela e nas janelas abertas. */
@@ -79,6 +80,28 @@ function conferirNaPagina() {
     if (razao < 3 && (!pior || razao < pior.razao)) pior = { razao, texto: nome(e) };
   }
   if (pior) avisos.push(`contraste baixo (${pior.razao.toFixed(1)}:1) em "${pior.texto}"`);
+  // texto cortado pela própria caixa (sem reticências) e textos um por cima do outro
+  const comTexto = [...document.querySelectorAll("button, a, p, span, label, h1, h2, h3, li, b, small, summary, td, th, div")].filter((e) => visivel(e) && !e.closest("svg, .sr-only") && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+  const linhas = [];
+  for (const e of comTexto) {
+    const s = getComputedStyle(e);
+    if (e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0 && s.display !== "inline" && !/(auto|scroll)/.test(s.overflowX) && s.textOverflow !== "ellipsis") avisos.push(`texto maior que a caixa: "${nome(e)}"`);
+    for (const n of e.childNodes) {
+      if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+      const faixa = document.createRange(); faixa.selectNodeContents(n);
+      for (const r of faixa.getClientRects()) {
+        const x = r.left + r.width / 2, y = r.top + r.height / 2;
+        if (r.width < 4 || x < 0 || y < 0 || x >= vw || y >= vh) continue;
+        const topo = document.elementFromPoint(x, y);
+        if (topo && (e.contains(topo) || topo.contains(e))) linhas.push({ e, r }); // só o que está mesmo à vista
+      }
+    }
+  }
+  for (let i = 0; i < linhas.length; i++) for (let j = i + 1; j < linhas.length; j++) {
+    const a = linhas[i], b = linhas[j]; if (a.e === b.e || a.e.contains(b.e) || b.e.contains(a.e)) continue;
+    const lx = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), ly = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+    if (lx > 4 && ly > Math.min(a.r.height, b.r.height) * 0.4) avisos.push(`textos sobrepostos: "${nome(a.e)}" e "${nome(b.e)}"`);
+  }
   if (vw <= 768) {
     const pequenos = [...document.querySelectorAll("button, a[href], [role=button]")].filter((b) => { if (!visivel(b)) return false; const r = b.getBoundingClientRect(); if (r.right <= 1 || r.left >= vw - 1 || r.top >= vh) return false; return r.height < 32 && r.width < 44 || r.height < 24; });
     if (pequenos.length) avisos.push(`${pequenos.length} botão(ões) pequeno(s) para o dedo, ex.: "${nome(pequenos[0])}"`);
@@ -128,8 +151,11 @@ const avisosTotal = new Map();
 try {
   for (let i = 0; i < 40; i++) { try { if ((await fetch(`http://localhost:${PORTA}/`)).ok) break; } catch { /* ainda subindo */ } await new Promise((r) => setTimeout(r, 250)); }
   const browser = await chromium.launch(cromo ? { executablePath: cromo } : { channel: "chrome" });
-  for (const [tam, w, h] of TAMANHOS.filter(([n]) => !process.env.TAMANHO || n === process.env.TAMANHO)) {
-    for (const [nome, modo, passos] of config.cenarios.filter(([n]) => !process.env.TELA || n === process.env.TELA)) {
+  // o notebook (1366) só abre as telas em inglês, onde o texto muda de tamanho; três telas por vez
+  const fila = TAMANHOS.filter(([n]) => !process.env.TAMANHO || n === process.env.TAMANHO).flatMap((t) => config.cenarios.filter(([n]) => (!process.env.TELA || n === process.env.TELA) && (t[0] !== "notebook" || n.startsWith("en-"))).map((c) => ({ t, c, vez: 1 })));
+  const trabalhar = async () => {
+    while (fila.length) {
+      const item = fila.shift(), [tam, w, h] = item.t, [nome, modo, passos] = item.c;
       total++;
       const { ctx, p, erros } = await abrir(browser, w, h, modo);
       let problemas = [], avisos = [];
@@ -142,12 +168,14 @@ try {
         problemas = [`não consegui abrir a tela: ${String(e.message).split("\n")[0]}`]; if (process.env.DEPURAR) console.log(e.message);
       }
       problemas.push(...erros);
+      if (problemas.length && item.vez === 1) { console.log(`↻ ${nome} em ${tam}: ${problemas.join("; ")} (vou abrir de novo)`); total--; fila.push({ ...item, vez: 2 }); await ctx.close(); continue; }
       for (const av of avisos) { const k = `${nome}: ${av.replace(/\d+ botão/, "N botão").replace(/\(\d+(\.\d+)?:1\)/, "")}`; if (!avisosTotal.has(k)) avisosTotal.set(k, []); avisosTotal.get(k).push(tam); }
       await p.screenshot({ path: `${FOTOS}${nome}__${tam}.png` });
       if (problemas.length) { falhas++; console.log(`✗ ${nome} em ${tam} (${w}x${h}): ${problemas.join("; ")}`); } else console.log(`✓ ${nome} em ${tam}`);
       await ctx.close();
     }
-  }
+  };
+  await Promise.all([1, 2, 3].map(trabalhar));
   await browser.close();
 } finally { preview.kill(); }
 if (avisosTotal.size) { console.log("\nAvisos (não reprovam):"); for (const [k, v] of avisosTotal) console.log(`⚠ ${k} — em ${v.length} tamanho(s)`); }

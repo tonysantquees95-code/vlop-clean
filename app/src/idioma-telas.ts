@@ -1181,4 +1181,6 @@ export const TELAS: Record<string, string> = {
   "Preparando a página": "Preparing the page",
   "lendo a página": "reading the page",
   "o leitor de texto não respondeu (parou em: {0})": "the text reader didn't respond (it stopped at: {0})",
+  "CPU de demonstração": "Demo CPU",
+  "GPU de demonstração": "Demo GPU",
 };

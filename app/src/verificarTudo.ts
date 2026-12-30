@@ -46,7 +46,7 @@ export function parteDoAparelho(e: EstadoProtecao): Parte {
 
 /** Os de nível "baixo" (ex.: app instalado fora da loja) são informação, não problema. */
 export function parteDeAchados(id: "apps" | "apks" | "arquivos", r: ResultadoVerificacao): Parte {
-  const [nome, um, varios] = id === "apps" ? [t("Apps instalados"), "app", "apps"] : id === "apks" ? [t("APKs baixados"), "APK", "APKs"] : [t("Arquivos nas pastas"), "arquivo", "arquivos"];
+  const [nome, um, varios] = id === "apps" ? [t("Apps instalados"), "app", "apps"] : id === "apks" ? [t("APKs baixados"), "APK", "APKs"] : [t("Arquivos nas pastas"), t("arquivo"), t("arquivos")];
   const importantes = r.achados.filter((a: Achado) => a.nivel !== "baixo").length;
   const outros = r.achados.length - importantes;
   const olhados = `${s(r.analisados, tf`${um} analisado`, tf`${varios} analisados`)}`;

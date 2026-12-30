@@ -57,7 +57,8 @@ async function soIngles(p) {
     const pt = /[ãõç]|[a-z]ê[a-z]|\b(não|você|com|para|arquivos?|pastas?|senhas?|nenhum|seu|sua|seus|suas|dos|das|toque|escolha|abrir|salvar|apagar|tudo|uma|mais|agora|sem)\b/i;
     const livre = /Português|Exemplo|exemplo|Vindex-Quarentena|C:\\|Clean PDF|captura|nota/;
     const vistos = new Set();
-    const olhar = (t) => { const x = (t ?? "").replace(/\s+/g, " ").trim(); if (x && pt.test(x) && !livre.test(x)) vistos.add(x.slice(0, 90)); };
+    const literais = /“Arquivos grandes”|the Apresentações folder|“Extrair com o Vlop Clean…”/g; // nomes que existem assim no computador, em qualquer idioma
+    const olhar = (t) => { const x = (t ?? "").replace(/\s+/g, " ").replace(literais, "").trim(); if (x && pt.test(x) && !livre.test(x)) vistos.add(x.slice(0, 90)); };
     const anda = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (anda.nextNode()) { const e = anda.currentNode.parentElement; if (!e?.closest("script,style")) olhar(anda.currentNode.textContent); }
     for (const e of document.querySelectorAll("[aria-label],[placeholder],[title],[alt]")) for (const a of ["aria-label", "placeholder", "title", "alt"]) olhar(e.getAttribute(a));
