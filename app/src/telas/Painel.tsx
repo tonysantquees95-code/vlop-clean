@@ -6,7 +6,7 @@ import type { Diagnostico } from "../ponte";
 import { avaliar, dicaDeTemperatura, tomDoNivel } from "../temperatura";
 import { CartaoChipset } from "./CartaoChipset";
 import { Aviso, AnelDeSaude, Barra, Botao, Cartao, Grafico, Velocimetro } from "../ui";
-import { useT } from "../i18n";
+import { useT, t as tx, tf } from "../i18n";
 
 /** Valores já suavizados (média móvel) que alimentam a nota. */
 export type Suaves = { cpu: number; ram: number; temp: number | null };
@@ -23,10 +23,10 @@ export function notaDeSaude(d: Diagnostico, s?: Suaves): { nota: number; dicas: 
   const dicas: string[] = [];
   const perde = (v: number, de: number, ate: number, peso: number) => Math.round(peso * Math.max(0, Math.min(1, (v - de) / (ate - de))));
   const disco = d.discos[0];
-  if (disco) { const p = perde(disco.percentual_usado, 75, 98, 30); if (p > 3) { nota -= p; dicas.push(`O disco ${disco.ponto} está ficando cheio.`); } }
+  if (disco) { const p = perde(disco.percentual_usado, 75, 98, 30); if (p > 3) { nota -= p; dicas.push(tf`O disco ${disco.ponto} está ficando cheio.`); } }
   if (d.bateria) {
     const p = perde(100 - d.bateria.saude, 15, 50, 25);
-    if (p > 3) { nota -= p; dicas.push("A bateria já perdeu boa parte da capacidade."); }
+    if (p > 3) { nota -= p; dicas.push(tx("A bateria já perdeu boa parte da capacidade.")); }
   }
   { // a régua de cada peça (e o estado térmico do Android) decide; 44 °C no processador não é febre
     const t = avaliar(d.sensores ?? [], d.termico);
@@ -34,8 +34,8 @@ export function notaDeSaude(d: Diagnostico, s?: Suaves): { nota: number; dicas: 
     const dica = dicaDeTemperatura(t);
     if (dica) { nota -= p; dicas.push(dica); }
   }
-  { const p = perde(ram, 85, 98, 15); if (p > 3) { nota -= p; dicas.push("A memória está bem pressionada."); } }
-  { const p = perde(cpu, 92, 100, 5); if (p > 1) { nota -= p; dicas.push("O processador está sob carga constante."); } }
+  { const p = perde(ram, 85, 98, 15); if (p > 3) { nota -= p; dicas.push(tx("A memória está bem pressionada.")); } }
+  { const p = perde(cpu, 92, 100, 5); if (p > 1) { nota -= p; dicas.push(tx("O processador está sob carga constante.")); } }
   return { nota: Math.max(0, Math.min(100, nota)), dicas };
 }
 
@@ -50,12 +50,12 @@ function AcessoRapido({ abrir }: { abrir: (o: { colecao?: string; pasta?: string
   const [downloads, setDownloads] = useState<string | null>(null);
   useEffect(() => { void motor.pastasConhecidas().then((l) => setDownloads(l.find((f) => /download/i.test(f.id) || /[\\/]downloads?$/i.test(f.caminho))?.caminho ?? null)).catch(() => undefined); }, [motor]);
   const itens: { rotulo: string; icone: NomeIcone; fazer: () => void }[] = [
-    { rotulo: "Recentes", icone: "recentes", fazer: () => abrir({ colecao: "recentes" }) },
+    { rotulo: tx("Recentes"), icone: "recentes", fazer: () => abrir({ colecao: "recentes" }) },
     ...(downloads ? [{ rotulo: "Downloads", icone: "compactados" as NomeIcone, fazer: () => abrir({ pasta: downloads }) }] : []),
-    { rotulo: "Documentos", icone: "documentos", fazer: () => abrir({ colecao: "documentos" }) },
-    { rotulo: "Fotos", icone: "imagens", fazer: () => abrir({ colecao: "imagens" }) },
-    { rotulo: "Vídeos", icone: "videos", fazer: () => abrir({ colecao: "videos" }) },
-    { rotulo: "Todos os arquivos", icone: "arquivos", fazer: () => abrir({}) }
+    { rotulo: tx("Documentos"), icone: "documentos", fazer: () => abrir({ colecao: "documentos" }) },
+    { rotulo: tx("Fotos"), icone: "imagens", fazer: () => abrir({ colecao: tx("imagens") }) },
+    { rotulo: tx("Vídeos"), icone: "videos", fazer: () => abrir({ colecao: "videos" }) },
+    { rotulo: tx("Todos os arquivos"), icone: "arquivos", fazer: () => abrir({}) }
   ];
   return (
     <Cartao titulo={t("Acesso rápido aos arquivos")}>

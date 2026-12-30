@@ -1,6 +1,7 @@
 // Escolha de páginas por texto ("1-3, 5, 8-"): lógica pura, testada em app/teste.
 
 /** Lê "1-3, 5, 8-" (páginas contadas a partir de 1) e devolve as posições (a partir de 0), na ordem escrita, sem repetir. */
+import { t as tx, tf } from "../idioma.ts";
 export function lerPaginas(texto: string, total: number): number[] {
   const saida: number[] = [];
   const vistas = new Set<number>();
@@ -10,12 +11,12 @@ export function lerPaginas(texto: string, total: number): number[] {
     let de: number, ate: number;
     if (m && (m[1] || m[2])) { de = m[1] ? Number(m[1]) : 1; ate = m[2] ? Number(m[2]) : total; }
     else if (/^\d+$/.test(p)) { de = ate = Number(p); }
-    else throw new Error(`Não entendi "${p}". Use algo como 1-3, 5, 8-.`);
-    if (de < 1 || ate < 1 || de > total || ate > total) throw new Error(`A página ${de > total || de < 1 ? de : ate} não existe (o arquivo tem ${total}).`);
+    else throw new Error(tf`Não entendi "${p}". Use algo como 1-3, 5, 8-.`);
+    if (de < 1 || ate < 1 || de > total || ate > total) throw new Error(tf`A página ${de > total || de < 1 ? de : ate} não existe (o arquivo tem ${total}).`);
     const passo = de <= ate ? 1 : -1;
     for (let n = de; passo > 0 ? n <= ate : n >= ate; n += passo) if (!vistas.has(n - 1)) { vistas.add(n - 1); saida.push(n - 1); }
   }
-  if (!saida.length) throw new Error("Escolha pelo menos uma página.");
+  if (!saida.length) throw new Error(tx("Escolha pelo menos uma página."));
   return saida;
 }
 
@@ -33,7 +34,7 @@ export function blocosDe(total: number, n: number): number[][] {
 /** Cada trecho escrito ("1-3, 5, 8-") vira um grupo de páginas (um arquivo). */
 export function gruposDe(texto: string, total: number): number[][] {
   const grupos = texto.split(/[;,]+/).map((p) => p.trim()).filter(Boolean).map((p) => lerPaginas(p, total));
-  if (!grupos.length) throw new Error("Escolha pelo menos um trecho.");
+  if (!grupos.length) throw new Error(tx("Escolha pelo menos um trecho."));
   return grupos;
 }
 

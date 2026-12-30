@@ -2,6 +2,7 @@
 // A cópia é sempre redesenhada, então sai sem os dados escondidos da foto original (EXIF, incluindo a localização/GPS).
 import { aplicarCores, corteEmPixels, escalaSegura, mudaCores, orientado, quadroDeEncaixe, tamanhoFinal, zoomDeEndireitar, type Edicao, type Fundo } from "./edicao";
 import { LETRA, LINHA, blocoDoMosaico, dentro, folgar, levar, matrizDaFoto, mosaico, type Caixa, type Marca, type Matriz, type Ponto } from "./marcas";
+import { t as tx } from "../idioma.ts";
 
 type Fonte = CanvasImageSource & { width: number; height: number };
 
@@ -9,7 +10,7 @@ export function tela(w: number, h: number): [HTMLCanvasElement, CanvasRenderingC
   const c = document.createElement("canvas");
   c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
   const g = c.getContext("2d", { willReadFrequently: true });
-  if (!g) throw new Error("Não consegui preparar a foto. Ela pode ser grande demais para este aparelho.");
+  if (!g) throw new Error(tx("Não consegui preparar a foto. Ela pode ser grande demais para este aparelho."));
   g.imageSmoothingQuality = "high";
   return [c, g];
 }
@@ -181,6 +182,6 @@ export async function exportar(img: HTMLImageElement, e: Edicao, mime: string): 
     const [b, gb] = tela(saida.width, saida.height); gb.fillStyle = "#ffffff"; gb.fillRect(0, 0, b.width, b.height); gb.drawImage(saida, 0, 0); saida = b;
   }
   const blob = await new Promise<Blob | null>((ok) => saida.toBlob(ok, mime, 0.92));
-  if (!blob) throw new Error("Não consegui guardar a foto. Ela pode ser grande demais para este aparelho.");
+  if (!blob) throw new Error(tx("Não consegui guardar a foto. Ela pode ser grande demais para este aparelho."));
   return { dados: new Uint8Array(await blob.arrayBuffer()), w: saida.width, h: saida.height, reduzida: k < 1 };
 }

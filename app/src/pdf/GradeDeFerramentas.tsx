@@ -10,7 +10,7 @@ import { EditorDeMarcas } from "./EditorDeMarcas.tsx";
 import { EditorDeTarjas } from "./EditorDeTarjas.tsx";
 import { OrganizarPaginas } from "./OrganizarPaginas.tsx";
 import { alternarNa, anotarRecente, buscar, gravarFavoritas, lerFavoritas, lerRecentes } from "./preferencias.ts";
-import { useT } from "../i18n";
+import { useT, t as tx } from "../i18n";
 
 const LIMITE = 150 * 1024 * 1024;
 const tamanho = (n: number): string => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
@@ -88,7 +88,7 @@ function FaixaDePaginas({ dados, senha, texto, aoTexto, vazioVaiTodas }: { dados
     let vivo = true; let aberta: Miniaturas | null = null;
     setMini(null); setProblema("");
     import("./navegador.ts").then((m) => m.abrirMiniaturas(dados, senha)).then((m) => { if (!vivo) { m.fechar(); return; } aberta = m; setMini(m); })
-      .catch((e: unknown) => { if (vivo) setProblema(e instanceof Error && /senha/i.test(e.message) ? t("Digite a senha abaixo para ver as páginas.") : t("Não consegui mostrar as páginas, mas a ferramenta continua funcionando.")); });
+      .catch((e: unknown) => { if (vivo) setProblema(e instanceof Error && /senha|password/i.test(e.message) ? t("Digite a senha abaixo para ver as páginas.") : t("Não consegui mostrar as páginas, mas a ferramenta continua funcionando.")); });
     return () => { vivo = false; aberta?.fechar(); };
   }, [dados, senha]);
   const [tam, setTam] = useState(lerTamanho);
@@ -263,7 +263,7 @@ function CartaoDaFerramenta({ x, abrir, favorita, favoritar }: { x: Ferramenta; 
         <span className="grid size-11 flex-none place-items-center rounded-xl bg-neon/15 text-neon"><Icone nome={x.icone} tam={24} /></span>
         <span className="min-w-0"><span className="block text-sm font-bold">{t(x.nome)}</span><span className="mt-0.5 block text-xs leading-snug text-suave">{t(x.texto)}</span></span>
       </button>
-      <button type="button" aria-pressed={favorita} aria-label={t(`${favorita ? "Tirar dos favoritos" : "Favoritar"}: ${t(x.nome)}`)} onClick={() => favoritar(x.id)}
+      <button type="button" aria-pressed={favorita} aria-label={t(`${favorita ? tx("Tirar dos favoritos") : tx("Favoritar")}: ${t(x.nome)}`)} onClick={() => favoritar(x.id)}
         className={`absolute right-1 top-1 grid size-11 place-items-center rounded-full hover:bg-white/10 ${favorita ? "text-neon" : "text-suave"}`}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill={favorita ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden><path d="m12 3.5 2.6 5.3 5.9.9-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8-4.2-4.1 5.9-.9z" /></svg>
       </button>
@@ -286,7 +286,7 @@ export function FerramentasPdf({ saida, cabeca, depois, comAbas = false, inicial
   const favoritar = (id: string) => setFavoritas((l) => { const n = alternarNa(l, id); gravarFavoritas(n); return n; });
   useEffect(() => { window.scrollTo?.({ top: 0 }); }, [aberta]);
   if (f) return <PainelDaFerramenta key={f.id} f={f} saida={saida} aoVoltar={() => setAberta(null)} />;
-  const abas: { id: Formato | "todas"; nome: string; n: number }[] = [{ id: "todas", nome: "Todas", n: FERRAMENTAS.length }, ...FORMATOS.map((x) => ({ id: x.id, nome: x.nome, n: FERRAMENTAS.filter((y) => formatosDe(y).includes(x.id)).length }))];
+  const abas: { id: Formato | "todas"; nome: string; n: number }[] = [{ id: "todas", nome: tx("Todas"), n: FERRAMENTAS.length }, ...FORMATOS.map((x) => ({ id: x.id, nome: x.nome, n: FERRAMENTAS.filter((y) => formatosDe(y).includes(x.id)).length }))];
   const formato = FORMATOS.find((x) => x.id === aba);
   const cartao = (x: Ferramenta) => <CartaoDaFerramenta key={x.id} x={x} abrir={setAberta} favorita={favoritas.includes(x.id)} favoritar={favoritar} />;
   const porId = (ids: string[]) => ids.flatMap((id) => FERRAMENTAS.filter((x) => x.id === id));

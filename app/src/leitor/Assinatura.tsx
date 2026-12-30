@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Ponto } from "./anotacoes";
 import { simplificar } from "./anotacoes";
 import { Dialogo } from "./Dialogo";
+import { t as tx } from "../i18n";
 
 export interface AssinaturaSalva { tracos: Ponto[][]; proporcao: number }
 const CHAVE = "vindex.assinatura";
@@ -43,17 +44,17 @@ export function CaixaDeAssinatura({ aoUsar, aoFechar }: { aoUsar: (a: Assinatura
   useEffect(() => { desenhar(tracos); });
   const pos = (e: React.PointerEvent): Ponto => { const r = cv.current!.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * 320, ((e.clientY - r.top) / r.height) * 160]; };
   return (
-    <Dialogo titulo="Sua assinatura" aoFechar={aoFechar}>
-      <p className="mb-2 text-xs text-suave">Assine com o dedo dentro do quadro. Ela fica guardada só neste aparelho, para você usar de novo.</p>
-      <canvas ref={cv} width={320} height={160} aria-label="Quadro da assinatura" className="w-full touch-none rounded-xl border border-borda bg-white"
+    <Dialogo titulo={tx("Sua assinatura")} aoFechar={aoFechar}>
+      <p className="mb-2 text-xs text-suave">{tx("Assine com o dedo dentro do quadro. Ela fica guardada só neste aparelho, para você usar de novo.")}</p>
+      <canvas ref={cv} width={320} height={160} aria-label={tx("Quadro da assinatura")} className="w-full touch-none rounded-xl border border-borda bg-white"
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); atual.current = [pos(e)]; setTracos((t) => [...t, atual.current!]); }}
         onPointerMove={(e) => { if (!atual.current) return; atual.current.push(pos(e)); desenhar(tracos); }}
         onPointerUp={() => { atual.current = null; setTracos((t) => [...t]); }} onPointerCancel={() => { atual.current = null; }} />
-      {aviso && <p role="alert" className="mt-2 text-xs text-erro">{aviso}</p>}
+      {aviso && <p role="alert" className="mt-2 text-xs text-erro">{tx(aviso)}</p>}
       <div className="mt-3 flex gap-2">
-        <button onClick={() => { setTracos([]); setAviso(""); }} className="min-h-11 flex-1 rounded-xl border border-borda text-sm">Limpar</button>
-        <button onClick={() => { const n = normalizar(tracos); if (!n) { setAviso("Desenhe a assinatura primeiro."); return; } guardarAssinatura(n); aoUsar(n); }}
-          className="btn-primario min-h-11 flex-1 rounded-xl bg-neon text-sm font-extrabold text-fundo">Usar</button>
+        <button onClick={() => { setTracos([]); setAviso(""); }} className="min-h-11 flex-1 rounded-xl border border-borda text-sm">{tx("Limpar")}</button>
+        <button onClick={() => { const n = normalizar(tracos); if (!n) { setAviso(tx("Desenhe a assinatura primeiro.")); return; } guardarAssinatura(n); aoUsar(n); }}
+          className="btn-primario min-h-11 flex-1 rounded-xl bg-neon text-sm font-extrabold text-fundo">{tx("Usar")}</button>
       </div>
     </Dialogo>
   );

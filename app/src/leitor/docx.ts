@@ -3,6 +3,7 @@
 import JSZip from "jszip";
 import { desescapar, escapar, textoSeguro } from "./xml.ts";
 import { aplicarNoXml, type Atomo } from "./trocas.ts";
+import { t as tx } from "../idioma.ts";
 
 export interface ParagrafoDocx { id: number; texto: string; editavel: boolean; titulo: number; lista: boolean; negrito: boolean; novo: boolean; mudou: boolean }
 type Peca = { tipo: "xml"; xml: string } | { tipo: "p"; p: ParagrafoDocx; original: string };
@@ -85,7 +86,7 @@ export class Docx {
     const zip = await JSZip.loadAsync(dados);
     const caminho = "word/document.xml";
     const arq = zip.file(caminho);
-    if (!arq) throw new Error("Esse arquivo não parece um documento do Word (.docx).");
+    if (!arq) throw new Error(tx("Esse arquivo não parece um documento do Word (.docx)."));
     return new Docx(zip, caminho, await arq.async("string"));
   }
   get paragrafos(): ParagrafoDocx[] { return this.pecas.filter((x): x is Extract<Peca, { tipo: "p" }> => x.tipo === "p").map((x) => x.p); }
@@ -94,12 +95,12 @@ export class Docx {
   private achar(id: number): number { return this.pecas.findIndex((x) => x.tipo === "p" && x.p.id === id); }
   editar(id: number, texto: string): void {
     const i = this.achar(id); const x = this.pecas[i];
-    if (!x || x.tipo !== "p" || !x.p.editavel) throw new Error("Esse trecho tem imagem ou campo e não pode ser editado aqui.");
+    if (!x || x.tipo !== "p" || !x.p.editavel) throw new Error(tx("Esse trecho tem imagem ou campo e não pode ser editado aqui."));
     x.p.texto = textoSeguro(texto); x.p.mudou = true;
   }
   inserirDepois(id: number, texto = ""): number {
     const i = this.achar(id);
-    if (i < 0) throw new Error("Parágrafo não encontrado.");
+    if (i < 0) throw new Error(tx("Parágrafo não encontrado."));
     const antes = this.pecas[i] as Extract<Peca, { tipo: "p" }>;
     const modelo = modeloDeParagrafo(antes.original);
     const novo: ParagrafoDocx = { id: this.proximo++, texto: textoSeguro(texto), editavel: true, titulo: nivelDeTitulo(modelo), lista: /<w:numPr>/.test(modelo), negrito: /<w:r>\s*<w:rPr>[\s\S]*?<w:b\s*\/>/.test(modelo), novo: true, mudou: true };
@@ -108,7 +109,7 @@ export class Docx {
   }
   apagar(id: number): void {
     const i = this.achar(id); const x = this.pecas[i];
-    if (!x || x.tipo !== "p" || !x.p.editavel) throw new Error("Esse trecho tem imagem ou campo e não pode ser apagado aqui.");
+    if (!x || x.tipo !== "p" || !x.p.editavel) throw new Error(tx("Esse trecho tem imagem ou campo e não pode ser apagado aqui."));
     const antes = this.pecas.slice(0, i).map((y) => (y.tipo === "xml" ? y.xml : y.original)).join("");
     const depois = this.pecas.slice(i + 1).map((y) => (y.tipo === "xml" ? y.xml : y.original)).join("");
     // célula de tabela precisa de pelo menos um parágrafo, e a quebra de seção mora dentro de um: nesses casos ele só fica vazio

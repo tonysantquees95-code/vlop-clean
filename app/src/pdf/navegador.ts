@@ -11,7 +11,7 @@ const MAX_PIXELS = 12_000_000;
 
 function canvasPara(w: number, h: number): HTMLCanvasElement { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
 function bytesDoCanvas(c: HTMLCanvasElement, tipo: "jpeg" | "png", qualidade: number): Promise<Uint8Array> {
-  return new Promise((ok, falha) => c.toBlob((b) => (b ? b.arrayBuffer().then((a) => ok(new Uint8Array(a))) : falha(new Error("Não consegui gerar a imagem."))), `image/${tipo}`, qualidade));
+  return new Promise((ok, falha) => c.toBlob((b) => (b ? b.arrayBuffer().then((a) => ok(new Uint8Array(a))) : falha(new Error(tx("Não consegui gerar a imagem.")))), `image/${tipo}`, qualidade));
 }
 
 /** Desenha as páginas pedidas (ou todas) como imagens. `escala` 1 = 72 ppp; 2 = 144 ppp. */
@@ -53,14 +53,14 @@ export async function comprimirForte(dados: Uint8Array, nivel: "media" | "alta",
  * Nada do original (texto por baixo, imagens compartilhadas, links, metadados) é copiado.
  */
 export async function censurar(dados: Uint8Array, tarjas: Tarja[], senha?: string, progresso?: Progresso): Promise<Uint8Array> {
-  if (!tarjas.length) throw new Error("Marque pelo menos uma tarja: arraste o dedo sobre o que quer esconder.");
+  if (!tarjas.length) throw new Error(tx("Marque pelo menos uma tarja: arraste o dedo sobre o que quer esconder."));
   const escala = 2;
   const medidas: [number, number][] = [];
   const doc = await abrirPdf(dados, senha);
   try {
     for (let n = 1; n <= doc.numPages; n++) { const v = (await doc.getPage(n)).getViewport({ scale: 1 }); medidas.push([v.width, v.height]); }
   } finally { void doc.destroy(); }
-  if (tarjas.some((t) => t.p > medidas.length)) throw new Error("Há uma tarja em uma página que não existe. Limpe e marque de novo.");
+  if (tarjas.some((t) => t.p > medidas.length)) throw new Error(tx("Há uma tarja em uma página que não existe. Limpe e marque de novo."));
   const paginas = await paginasComoImagens(dados, {
     escala, formato: "jpeg", qualidade: 0.88, senha, progresso,
     pintar: (ctx, pagina, w, h) => {
@@ -84,6 +84,7 @@ async function reduzirPaginas(pdf: Uint8Array, fator: number): Promise<Uint8Arra
 
 import { agruparLinhas, type TextoDaPagina } from "./texto.ts";
 import { estaEmBranco, proporcaoDeTinta } from "./branco.ts";
+import { t as tx } from "../idioma.ts";
 export type { LinhaDeTexto, TextoDaPagina } from "./texto.ts";
 
 /** Lê o texto de cada página, já agrupado em linhas (de cima para baixo) e em pedaços (colunas). */
@@ -109,7 +110,7 @@ export async function normalizarImagem(dados: Uint8Array): Promise<{ dados: Uint
   if (dados[0] === 0xff && dados[1] === 0xd8) return { dados, tipo: "jpg" };
   if (dados[0] === 0x89 && dados[1] === 0x50 && dados[2] === 0x4e && dados[3] === 0x47) return { dados, tipo: "png" };
   let bmp: ImageBitmap;
-  try { bmp = await createImageBitmap(new Blob([dados as BlobPart])); } catch { throw new Error("Não consegui ler uma das imagens (formato sem suporte neste aparelho)."); }
+  try { bmp = await createImageBitmap(new Blob([dados as BlobPart])); } catch { throw new Error(tx("Não consegui ler uma das imagens (formato sem suporte neste aparelho).")); }
   const c = canvasPara(bmp.width, bmp.height);
   const ctx = c.getContext("2d")!;
   ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);

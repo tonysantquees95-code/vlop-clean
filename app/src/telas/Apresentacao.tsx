@@ -5,7 +5,7 @@ import { marcarVisto, ultimoId } from "../novidades";
 import { useMotor } from "../estado";
 import { LogoVivo } from "../logo";
 import { ListaDePermissoes, usePermissoes } from "./Permissoes";
-import { SeletorDeIdioma, useT } from "../i18n";
+import { SeletorDeIdioma, useT, t } from "../i18n";
 
 type Fase = "tour" | "permissoes" | "termos";
 
@@ -29,7 +29,7 @@ export function Apresentacao({ aoConcluir }: { aoConcluir: (soTermos: boolean) =
 }
 
 /** Telas passando (deslize ou botões): cada função e como usar. Também abre pelos Ajustes. */
-export function Tour({ aoTerminar, rotuloFinal = "Continuar", aoFechar }: { aoTerminar: () => void; rotuloFinal?: string; aoFechar?: () => void }) {
+export function Tour({ aoTerminar, rotuloFinal = t("Continuar"), aoFechar }: { aoTerminar: () => void; rotuloFinal?: string; aoFechar?: () => void }) {
   const t = useT();
   const [i, setI] = useState(0);
   const inicio = useRef<number | null>(null);

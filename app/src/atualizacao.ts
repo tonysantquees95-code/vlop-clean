@@ -1,5 +1,6 @@
 // Atualização do Vlop Clean: pergunta ao servidor da Mayvis AI qual é a versão mais nova e compara com a que está instalada.
 import { validarVersao, type InfoVersao } from "./vetorial-kit/versao.ts";
+import { t } from "./idioma.ts";
 export type { InfoVersao };
 
 /** Número do build (run do CI) gravado no app na hora de compilar. 0 = desenvolvimento/demonstração. */
@@ -66,5 +67,5 @@ export async function procurarVersao(servidor: string, app: AppDoVindexial): Pro
     const v = await versaoDoGithub(app);
     if (v) return v;
   } catch { /* sem internet */ }
-  throw new Error("Não consegui consultar as atualizações agora. Confira a internet e tente de novo.");
+  throw new Error(t("Não consegui consultar as atualizações agora. Confira a internet e tente de novo."));
 }

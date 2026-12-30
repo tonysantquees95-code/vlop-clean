@@ -1,4 +1,5 @@
 // Vlop Clean Scanner: lógica pura (sem tela), testada em teste/scanner.test.mjs. Tudo roda no aparelho.
+import { t as tx } from "../idioma.ts";
 export type Filtro = "original" | "documento" | "cinza" | "quadro";
 export const FILTROS: { id: Filtro; nome: string; texto: string }[] = [
   { id: "original", nome: "Colorido", texto: "A foto como saiu." },
@@ -71,11 +72,11 @@ export function aplicarFiltro(rgba: Uint8ClampedArray | Uint8Array, w: number, h
 
 const dois = (n: number): string => String(n).padStart(2, "0");
 /** Nome padrão do arquivo: "Digitalização 24-11-2026 18h41". */
-export function nomePadrao(d: Date, prefixo = "Digitalização"): string { return `${prefixo} ${dois(d.getDate())}-${dois(d.getMonth() + 1)}-${d.getFullYear()} ${dois(d.getHours())}h${dois(d.getMinutes())}`; }
+export function nomePadrao(d: Date, prefixo = tx("Digitalização")): string { return `${prefixo} ${dois(d.getDate())}-${dois(d.getMonth() + 1)}-${d.getFullYear()} ${dois(d.getHours())}h${dois(d.getMinutes())}`; }
 /** Deixa só o que vale em nome de arquivo e garante o .pdf. */
 export function nomeDoArquivo(nome: string): string {
   const limpo = nome.replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().replace(/\.pdf$/i, "").trim().slice(0, 80);
-  return `${limpo || "Digitalização"}.pdf`;
+  return `${limpo || tx("Digitalização")}.pdf`;
 }
 
 /** Cartão de identidade em tamanho real (85,6 × 54 mm) a 200 pontos por polegada, e a página A4 na mesma escala. */
@@ -273,9 +274,9 @@ export const MODOS: { id: ModoDoScanner; nome: string }[] = [
 export interface Predefinicao { filtro: Filtro; recortar: boolean; formato: "a4" | "imagem"; pesquisavel: boolean; prefixo: string; dica: string }
 export function predefinicao(modo: ModoDoScanner): Predefinicao {
   switch (modo) {
-    case "recibo": return { filtro: "documento", recortar: true, formato: "imagem", pesquisavel: true, prefixo: "Recibo", dica: "Para notinhas e comprovantes: a página fica do tamanho da foto (sem sobrar papel) e o texto é lido para dar nome e permitir busca." };
-    case "livro": return { filtro: "documento", recortar: false, formato: "a4", pesquisavel: true, prefixo: "Livro", dica: "Para páginas de livro e caderno: sem recorte automático (a dobra confunde as bordas). Use Cantos se quiser recortar. A curva da página não é desentortada." };
-    case "quadro": return { filtro: "quadro", recortar: true, formato: "imagem", pesquisavel: false, prefixo: "Quadro", dica: "Para quadro branco e desenhos: fundo branco e cores mantidas." };
+    case "recibo": return { filtro: "documento", recortar: true, formato: "imagem", pesquisavel: true, prefixo: "Recibo", dica: tx("Para notinhas e comprovantes: a página fica do tamanho da foto (sem sobrar papel) e o texto é lido para dar nome e permitir busca.") };
+    case "livro": return { filtro: "documento", recortar: false, formato: "a4", pesquisavel: true, prefixo: "Livro", dica: tx("Para páginas de livro e caderno: sem recorte automático (a dobra confunde as bordas). Use Cantos se quiser recortar. A curva da página não é desentortada.") };
+    case "quadro": return { filtro: "quadro", recortar: true, formato: "imagem", pesquisavel: false, prefixo: "Quadro", dica: tx("Para quadro branco e desenhos: fundo branco e cores mantidas.") };
     case "cartao": return { filtro: "documento", recortar: true, formato: "a4", pesquisavel: false, prefixo: "Cartão", dica: "" };
     default: return { filtro: "documento", recortar: true, formato: "a4", pesquisavel: false, prefixo: "Digitalização", dica: "" };
   }

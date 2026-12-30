@@ -1,6 +1,7 @@
 // Quem é o chipset deste aparelho: fabricante, nome comercial, cor da marca e os núcleos agrupados (potência / eficiência).
 // Lógica pura (testada em teste/chipset.test.mjs). Não usamos logotipos de marca: o cartão desenha um chip genérico com a cor do fabricante.
 import type { Diagnostico } from "./ponte/tipos.ts";
+import { t } from "./idioma.ts";
 
 export interface Chipset { fabricante: string; nome: string; modelo: string; cor: string }
 
@@ -37,7 +38,7 @@ export function identificarChipset(d: Pick<Diagnostico, "cpu_nome" | "chipset">)
   const modelo = (c.modelo ?? "").trim();
   const texto = [c.fabricante, modelo, c.hardware, c.placa, d.cpu_nome].filter(Boolean).join(" ");
   const marca = MARCAS.find((m) => m.casa.test(texto));
-  if (!marca) return { fabricante: "Processador", nome: limpa(d.cpu_nome || modelo || "Desconhecido"), modelo, cor: "#8b93a7" };
+  if (!marca) return { fabricante: t("Processador"), nome: limpa(d.cpu_nome || modelo || t("Desconhecido")), modelo, cor: "#8b93a7" };
   const cod = modelo.toUpperCase().replace(/[^A-Z0-9]/g, "");
   const conhecido = marca.id === "qualcomm" ? QUALCOMM[cod] : marca.id === "mediatek" ? MEDIATEK[cod] : marca.id === "google" ? GOOGLE[cod] ?? GOOGLE[(c.hardware ?? "").toUpperCase()] : undefined;
   // Intel/AMD/Apple (Windows): o próprio nome do processador; no Android sem nome comercial conhecido: o código do chipset
@@ -52,7 +53,7 @@ export function agruparNucleos(nucleos: Nucleo[] | undefined): GrupoDeNucleos[] 
   const lista = (nucleos ?? []).filter((n) => n.max_mhz > 0);
   if (lista.length === 0) return [];
   const maximas = [...new Set(lista.map((n) => n.max_mhz))].sort((a, b) => b - a);
-  const nome = (i: number, total: number): string => (total === 1 ? "Núcleos" : i === total - 1 ? "Eficiência" : total === 2 ? "Desempenho" : i === 0 ? "Prime" : i === 1 ? "Desempenho" : "Médio");
+  const nome = (i: number, total: number): string => (total === 1 ? t("Núcleos") : i === total - 1 ? t("Eficiência") : total === 2 ? t("Desempenho") : i === 0 ? "Prime" : i === 1 ? t("Desempenho") : t("Médio"));
   return maximas.map((max, i) => ({
     rotulo: nome(i, maximas.length),
     max_mhz: max,

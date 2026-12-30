@@ -5,6 +5,7 @@ import { ehNumero, nomeDaColuna, type Planilha } from "../leitor/planilha.ts";
 import { desescapar, escapar, textoSeguro as limpar } from "../leitor/xml.ts";
 import { larguraDasColunas, Papel } from "./escritor.ts";
 import { blocosDe, tabelaDaPagina, type TextoDaPagina } from "./texto.ts";
+import { t as tx, tf } from "../idioma.ts";
 
 export type BlocoDoc =
   | { tipo: "titulo"; nivel: number; texto: string; paginaNova?: boolean }
@@ -60,7 +61,7 @@ export async function docxDeBlocos(blocos: BlocoDoc[]): Promise<Uint8Array> {
 /** PDF → Word: o texto do PDF vira títulos, parágrafos e listas editáveis. */
 export async function docxDeTextoDePdf(paginas: TextoDaPagina[]): Promise<{ dados: Uint8Array; blocos: number }> {
   const blocos = blocosDeTexto(paginas);
-  if (!blocos.length) throw new Error("Não achei texto neste PDF. Se ele é uma foto ou digitalização, use a ferramenta PDF escaneado para Word e Excel.");
+  if (!blocos.length) throw new Error(tx("Não achei texto neste PDF. Se ele é uma foto ou digitalização, use a ferramenta PDF escaneado para Word e Excel."));
   return { dados: await docxDeBlocos(blocos), blocos: blocos.length };
 }
 
@@ -69,7 +70,7 @@ export async function docxDeTextoDePdf(paginas: TextoDaPagina[]): Promise<{ dado
 export async function blocosDoDocx(dados: Uint8Array): Promise<{ blocos: BlocoDoc[]; imagens: number }> {
   const zip = await JSZip.loadAsync(dados);
   const arq = zip.file("word/document.xml");
-  if (!arq) throw new Error("Esse arquivo não parece um documento do Word (.docx).");
+  if (!arq) throw new Error(tx("Esse arquivo não parece um documento do Word (.docx)."));
   const xml = await arq.async("string");
   const texto = (p: string) => {
     let t = ""; const re = /<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>|<w:tab\s*\/>|<w:br\b[^>]*\/>/g; let m: RegExpExecArray | null;
@@ -99,7 +100,7 @@ export async function blocosDoDocx(dados: Uint8Array): Promise<{ blocos: BlocoDo
     else blocos.push({ tipo: "paragrafo", texto: t, paginaNova: marca, negrito: /<w:b\s*\/>|<w:b\s+w:val="(?:1|true)"/.test(primeiraRun), italico: /<w:i\s*\/>/.test(primeiraRun), alinhamento: jc === "center" ? "centro" : jc === "right" ? "direita" : "esquerda", tam: tam >= 6 && tam <= 40 ? tam : undefined });
     if (quebra && !/<w:pageBreakBefore/.test(b)) nova = true;
   }
-  if (!blocos.length) throw new Error("Não achei texto neste documento.");
+  if (!blocos.length) throw new Error(tx("Não achei texto neste documento."));
   return { blocos, imagens: (xml.match(/<w:drawing\b|<w:pict\b/g) ?? []).length };
 }
 
@@ -135,7 +136,7 @@ export async function pdfDePlanilha(p: Planilha): Promise<Uint8Array> {
     while (linhas.length && linhas[linhas.length - 1].every((c) => c === "")) linhas.pop();
     if (linhas.length) folhas.push({ nome: p.abas[a], linhas });
   }
-  if (!folhas.length) throw new Error("A planilha está vazia.");
+  if (!folhas.length) throw new Error(tx("A planilha está vazia."));
   const medidor = await Papel.criar();
   const naturalLargo = (l: string[][]) => larguraDasColunas(l, medidor, 9, 0, 30, 1).reduce((s, x) => s + x, 0);
   const papel = await Papel.criar(595.28, 841.89, 36);
@@ -184,7 +185,7 @@ const nomeDeAba = (n: string, usados: Set<string>): string => {
 
 /** Monta um .xlsx do zero. Números viram números (dá para somar no Excel); o resto é texto. */
 export async function xlsxDeFolhas(folhas: FolhaDoXlsx[]): Promise<Uint8Array> {
-  if (!folhas.length) throw new Error("Não há nada para converter.");
+  if (!folhas.length) throw new Error(tx("Não há nada para converter."));
   const z = new JSZip(), usados = new Set<string>();
   const nomes = folhas.map((f) => nomeDeAba(f.nome, usados));
   z.file("[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${folhas.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`);
@@ -210,8 +211,8 @@ export async function xlsxDeFolhas(folhas: FolhaDoXlsx[]): Promise<Uint8Array> {
 
 /** PDF → Excel: cada página vira uma aba, com as colunas achadas pelo alinhamento do texto. */
 export async function xlsxDeTextoDePdf(paginas: TextoDaPagina[]): Promise<{ dados: Uint8Array; abas: number }> {
-  const folhas = paginas.map((p) => ({ nome: `Página ${p.pagina + 1}`, linhas: tabelaDaPagina(p) })).filter((f) => f.linhas.length);
-  if (!folhas.length) throw new Error("Não achei texto neste PDF. Se ele é uma foto ou digitalização, use a ferramenta PDF escaneado para Word e Excel.");
+  const folhas = paginas.map((p) => ({ nome: tf`Página ${p.pagina + 1}`, linhas: tabelaDaPagina(p) })).filter((f) => f.linhas.length);
+  if (!folhas.length) throw new Error(tx("Não achei texto neste PDF. Se ele é uma foto ou digitalização, use a ferramenta PDF escaneado para Word e Excel."));
   return { dados: await xlsxDeFolhas(folhas), abas: folhas.length };
 }
 
@@ -226,7 +227,7 @@ export async function docxDePlanilha(p: Planilha): Promise<Uint8Array> {
     if (!linhas.length) continue;
     blocos.push({ tipo: "titulo", nivel: 2, texto: p.abas[a], paginaNova: blocos.length > 0 }, { tipo: "tabela", linhas });
   }
-  if (!blocos.length) throw new Error("A planilha está vazia.");
+  if (!blocos.length) throw new Error(tx("A planilha está vazia."));
   return docxDeBlocos(blocos);
 }
 
@@ -236,5 +237,5 @@ export async function xlsxDeDocx(dados: Uint8Array): Promise<{ dados: Uint8Array
   const tabelas = blocos.filter((b): b is Extract<BlocoDoc, { tipo: "tabela" }> => b.tipo === "tabela");
   if (tabelas.length) return { dados: await xlsxDeFolhas(tabelas.map((t, i) => ({ nome: `Tabela ${i + 1}`, linhas: t.linhas }))), tabelas: tabelas.length };
   const linhas = blocos.flatMap((b) => (b.tipo === "tabela" ? [] : b.texto.split("\n").map((t) => [t])));
-  return { dados: await xlsxDeFolhas([{ nome: "Texto", linhas }]), tabelas: 0 };
+  return { dados: await xlsxDeFolhas([{ nome: tx("Texto"), linhas }]), tabelas: 0 };
 }

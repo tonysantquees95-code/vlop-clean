@@ -1,5 +1,6 @@
 import type { Diagnostico, Motor } from "./tipos";
 import { escolherNaLista } from "../EscolhaNaLista";
+import { t as noIdioma } from "../idioma";
 
 /** Navegador comum (sem motor nativo): dados de demonstração, claramente identificados na tela. */
 /** Modo demonstração (navegador e teste visual): documentos ficam só na memória. */
@@ -10,7 +11,7 @@ export function motorDemo(): Motor {
     t += 1;
     const onda = (base: number, amp: number, f: number) => Math.max(1, Math.min(99, base + amp * Math.sin(t / f)));
     return {
-      sistema: "Demonstração", maquina: "navegador", ligado_ha_s: 86_400, cpu_nome: "CPU de demonstração", cpu_nucleos: 8, cpu_uso: onda(35, 25, 2),
+      sistema: "Demonstração", maquina: "navegador", ligado_ha_s: 86_400, cpu_nome: noIdioma("CPU de demonstração"), cpu_nucleos: 8, cpu_uso: onda(35, 25, 2),
       chipset: { fabricante: "QTI", modelo: "SM8550", hardware: "qcom", placa: "kalama", nucleos: [[2016, 3], [2016, 4], [2016, 5], [2016, 3], [2803, 4], [2803, 5], [2803, 3], [3187, 2]].map(([max, f], n) => ({ n, max_mhz: max, atual_mhz: Math.round((max! * onda(45, 35, f!)) / 100) })) },
       memoria: { total: 16e9, usada: onda(55, 10, 5) * 16e7, disponivel: 0, percentual: onda(55, 10, 5) },
       temperatura_max: onda(55, 12, 4), sensores: [{ nome: "CPU", celsius: onda(55, 12, 4) }], bateria: { nivel: 82, estado: "carregando", saude: 91 },
@@ -41,7 +42,7 @@ export function motorDemo(): Motor {
     plataforma: "demonstracao",
     recursos: { extrair: false, defender: false, inicializacao: false, desempenho: false, abrirPasta: false, leitor: true, compartilhar: false, abrirArquivos: false, arquivosSuspeitos: false, verificarApps: false, suite: false, permissoes: false, atualizaSozinho: false, desinstalar: false, restosDeProgramas: false, desinstalarSilencioso: false },
     diagnostico: async () => diag(),
-    video: async () => ({ suportado: true, gpu_nome: "GPU de demonstração", gpu_uso: 34, vram_usada: 1.2e9, vram_total: 6e9, gpu_temp: 55, taxa_hz: 144, resolucao: "1920×1080", rede_tipo: "Wi-Fi", rede_nome: "Wi-Fi", rede_mbps: 866, sinal: 80, ping_ms: 18 }),
+    video: async () => ({ suportado: true, gpu_nome: noIdioma("GPU de demonstração"), gpu_uso: 34, vram_usada: 1.2e9, vram_total: 6e9, gpu_temp: 55, taxa_hz: 144, resolucao: "1920×1080", rede_tipo: "Wi-Fi", rede_nome: "Wi-Fi", rede_mbps: 866, sinal: 80, ping_ms: 18 }),
     otimizarTudo: async () => ({ limpeza: { apagados: 0, liberado_bytes: 0, falhas: [], simulacao: true }, memoria: { suportado: false, processos_ajustados: 0, liberado_bytes: 0, nota: "Demonstração." }, ram_antes: 55, ram_depois: 55 }),
     escolherPasta: async () => {
       if (localStorage.getItem("vindex.demo.caixas") !== "1") return null;

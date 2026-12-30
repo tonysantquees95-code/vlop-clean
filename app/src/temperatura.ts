@@ -2,6 +2,8 @@
 // em uso, mas seria febre para outra peça. No Android, quando o sistema informa o estado térmico (que a fabricante calibra
 // para o modelo), ele manda: é o próprio Android que sabe quando o aparelho começou a esquentar demais.
 
+import { t } from "./idioma.ts";
+
 export type TipoDeSensor = "bateria" | "carcaca" | "processador";
 export interface Regua { tipo: TipoDeSensor; morno: number; quente: number; critico: number }
 export interface Termico { estado: number; folga?: number }
@@ -60,8 +62,8 @@ export function avaliar(sensores: { nome: string; celsius: number }[], termico?:
   let fracao = 0;
   if (foco) { const r = reguaDe(foco.nome); fracao = limitar(((foco.celsius - 20) / (r.critico - 20)) * 100); }
   if (doAndroid && termico!.folga != null && Number.isFinite(termico!.folga)) fracao = limitar(termico!.folga! * 100); // 100% = onde o Android começa a segurar o desempenho
-  const detalhe = foco ? `${NOME_DO_TIPO[foco.tipo]} · ${ROTULO_NIVEL[nivel].toLowerCase()}` : ROTULO_NIVEL[nivel].toLowerCase();
-  return { nivel, rotulo: ROTULO_NIVEL[nivel], sensor: foco, fracao, detalhe, doAndroid };
+  const detalhe = foco ? `${t(NOME_DO_TIPO[foco.tipo])} · ${t(ROTULO_NIVEL[nivel].toLowerCase())}` : t(ROTULO_NIVEL[nivel].toLowerCase());
+  return { nivel, rotulo: t(ROTULO_NIVEL[nivel]), sensor: foco, fracao, detalhe, doAndroid };
 }
 
 /** Cor do medidor: normal e morno são verdes, quente é amarelo, muito quente é vermelho. */
@@ -70,6 +72,7 @@ export const tomDoNivel = (n: Nivel): "ok" | "aviso" | "erro" => (n >= 3 ? "erro
 /** Frase para a nota de saúde (só aparece de "quente" para cima). */
 export function dicaDeTemperatura(a: Avaliacao): string | null {
   if (a.nivel < 2) return null;
-  const peca = a.doAndroid && a.sensor?.tipo !== "bateria" ? "o aparelho" : a.sensor ? `a ${NOME_DO_TIPO[a.sensor.tipo]}` : "o aparelho";
-  return a.nivel === 3 ? `Muito quente: ${peca === "o aparelho" ? "o aparelho" : peca} precisa descansar.` : `${peca === "o aparelho" ? "O aparelho está" : peca === "a bateria" ? "A bateria está" : peca === "a carcaça" ? "A carcaça está" : "O processador está"} quente.`;
+  const peca = a.doAndroid && a.sensor?.tipo !== "bateria" ? "o aparelho" : a.sensor ? (a.sensor.tipo === "processador" ? "o processador" : `a ${NOME_DO_TIPO[a.sensor.tipo]}`) : "o aparelho";
+  const quente: Record<string, string> = { "o aparelho": "O aparelho está quente.", "a bateria": "A bateria está quente.", "a carcaça": "A carcaça está quente." };
+  return t(a.nivel === 3 ? `Muito quente: ${peca} precisa descansar.` : quente[peca] ?? "O processador está quente.");
 }

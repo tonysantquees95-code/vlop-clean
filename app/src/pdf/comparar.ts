@@ -1,5 +1,6 @@
 // Comparar dois PDFs pelo texto: acha as linhas que só existem em um deles e monta um relatório em PDF. Lógica pura, testada.
 import { Papel } from "./escritor.ts";
+import { t as tx, tf } from "../idioma.ts";
 
 export interface LinhaComPagina { pagina: number; texto: string }
 export type Diferenca = { tipo: "igual" | "tirou" | "novo"; pagina: number; texto: string };
@@ -47,20 +48,20 @@ const MAX_NO_RELATORIO = 600;
 export async function relatorioDaComparacao(nomeA: string, nomeB: string, d: Diferenca[]): Promise<Uint8Array> {
   const r = resumoDaComparacao(d);
   const papel = await Papel.criar();
-  papel.paragrafo("Comparação de PDFs", { tam: 20, negrito: true, depois: 10 });
-  papel.paragrafo(`Antes: ${nomeA}`, { tam: 11 });
-  papel.paragrafo(`Depois: ${nomeB}`, { tam: 11, depois: 10 });
+  papel.paragrafo(tx("Comparação de PDFs"), { tam: 20, negrito: true, depois: 10 });
+  papel.paragrafo(tf`Antes: ${nomeA}`, { tam: 11 });
+  papel.paragrafo(tf`Depois: ${nomeB}`, { tam: 11, depois: 10 });
   const mudancas = d.filter((x) => x.tipo !== "igual");
   if (!mudancas.length) {
-    papel.paragrafo("Os dois PDFs têm o mesmo texto.", { tam: 13, negrito: true, cor: [0.05, 0.45, 0.2] });
+    papel.paragrafo(tx("Os dois PDFs têm o mesmo texto."), { tam: 13, negrito: true, cor: [0.05, 0.45, 0.2] });
   } else {
-    papel.paragrafo(`${r.tirou} ${r.tirou === 1 ? "linha só no primeiro" : "linhas só no primeiro"} · ${r.novo} ${r.novo === 1 ? "linha só no segundo" : "linhas só no segundo"} · ${r.iguais} iguais`, { tam: 11, negrito: true, depois: 12 });
+    papel.paragrafo(tf`${r.tirou} ${r.tirou === 1 ? tx("linha só no primeiro") : tx("linhas só no primeiro")} · ${r.novo} ${r.novo === 1 ? tx("linha só no segundo") : tx("linhas só no segundo")} · ${r.iguais} iguais`, { tam: 11, negrito: true, depois: 12 });
     for (const x of mudancas.slice(0, MAX_NO_RELATORIO)) {
       const tirou = x.tipo === "tirou";
-      papel.paragrafo(`${tirou ? "- Saiu" : "+ Entrou"} (página ${x.pagina + 1}): ${x.texto}`, { tam: 10, cor: tirou ? [0.72, 0.1, 0.1] : [0.05, 0.45, 0.2], depois: 3, recuo: 8 });
+      papel.paragrafo(tf`${tirou ? tx("- Saiu") : tx("+ Entrou")} (página ${x.pagina + 1}): ${x.texto}`, { tam: 10, cor: tirou ? [0.72, 0.1, 0.1] : [0.05, 0.45, 0.2], depois: 3, recuo: 8 });
     }
-    if (mudancas.length > MAX_NO_RELATORIO) papel.paragrafo(`…e mais ${mudancas.length - MAX_NO_RELATORIO} diferenças que não cabem no relatório.`, { tam: 10, italico: true, antes: 6 });
+    if (mudancas.length > MAX_NO_RELATORIO) papel.paragrafo(tf`…e mais ${mudancas.length - MAX_NO_RELATORIO} diferenças que não cabem no relatório.`, { tam: 10, italico: true, antes: 6 });
   }
-  papel.paragrafo("Compara só o texto das páginas; imagens e desenhos não entram.", { tam: 9, italico: true, antes: 14, cor: [0.4, 0.4, 0.45] });
+  papel.paragrafo(tx("Compara só o texto das páginas; imagens e desenhos não entram."), { tam: 9, italico: true, antes: 14, cor: [0.4, 0.4, 0.45] });
   return papel.salvar();
 }

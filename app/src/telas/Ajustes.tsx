@@ -12,7 +12,7 @@ import { FeedbackDoApp } from "./FeedbackDoApp";
 import { PerguntaPrincipal } from "./Principal";
 import { NOVIDADES, novasDesde } from "../novidades";
 import { ListaDePermissoes, usePermissoes } from "./Permissoes";
-import { SeletorDeIdioma, useT } from "../i18n";
+import { SeletorDeIdioma, useT, t } from "../i18n";
 
 /** O visual de sempre do Vlop Clean, mostrado como a primeira opção entre os temas. */
 const ORIGINAL = { id: TEMA_ORIGINAL, nome: "Original", ideia: "O visual de sempre do Vlop Clean", fundo: "#000000", painel: "#0a0d14", destaque: "#22d3ee", secundaria: "#e879f9" };
@@ -52,7 +52,7 @@ export function AjustesTela({ aoAtualizar, nova }: { aoAtualizar: (v: InfoVersao
   return (
     <div className="space-y-4">
       <div role="tablist" aria-label={t("Ajustes")} className="flex gap-2">
-        {([["geral", "Geral"], ["personalizar", "Personalizar"]] as const).map(([id, r]) => (
+        {([["geral", t("Geral")], ["personalizar", t("Personalizar")]] as const).map(([id, r]) => (
           <button key={id} role="tab" aria-selected={parte === id} onClick={() => trocar(id)} className={`min-h-10 rounded-full px-5 text-sm transition ${parte === id ? "bg-neon/15 text-neon" : "border border-borda text-suave"}`}>{t(r)}</button>
         ))}
       </div>

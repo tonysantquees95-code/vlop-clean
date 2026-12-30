@@ -5,6 +5,7 @@ import type { Diagnostico, Video } from "../ponte";
 import { LogoVivo } from "../logo";
 import { temaPronto } from "../ajustes";
 import { useAjustes } from "../usarAjustes";
+import { t as tx, tf } from "../i18n";
 
 const CHAVE_VIDRO = "vindex:widget-vidro";
 const CHAVE_SOBREPOR = "vindex:widget-sobrepor";
@@ -27,7 +28,7 @@ function Grafico({ dados, max, cor }: { dados: number[]; max: number; cor: strin
   const pts = dados.map((v, i) => `${(L - (dados.length - 1 - i) * (L / (PONTOS - 1))).toFixed(1)},${(A - Math.min(1, Math.max(0, v / max)) * (A - 2) - 1).toFixed(1)}`);
   const linha = pts.join(" ");
   return (
-    <svg viewBox={`0 0 ${L} ${A}`} className="h-[70px] w-full rounded-md bg-black/30" preserveAspectRatio="none" role="img" aria-label="Últimos 60 segundos">
+    <svg viewBox={`0 0 ${L} ${A}`} className="h-[70px] w-full rounded-md bg-black/30" preserveAspectRatio="none" role="img" aria-label={tx("Últimos 60 segundos")}>
       {pts.length > 1 && <polygon points={`${pts[0].split(",")[0]},${A} ${linha} ${L},${A}`} fill={cor} opacity={0.18} />}
       {pts.length > 1 && <polyline points={linha} fill="none" stroke={cor} strokeWidth={1.6} vectorEffect="non-scaling-stroke" />}
     </svg>
@@ -129,7 +130,7 @@ export function Widget() {
 
   const liberar = async () => {
     setOcupado(true); setMsg("");
-    try { const r = await motor.otimizarMemoria(); setMsg(r.suportado ? (r.liberado_bytes > 0 ? `Voltaram ${bytes(r.liberado_bytes)}` : "RAM já enxuta") : r.nota); await ler(); }
+    try { const r = await motor.otimizarMemoria(); setMsg(r.suportado ? (r.liberado_bytes > 0 ? tf`Voltaram ${bytes(r.liberado_bytes)}` : tx("RAM já enxuta")) : r.nota); await ler(); }
     catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
     finally { setOcupado(false); setTimeout(() => setMsg(""), 4000); }
   };
@@ -142,13 +143,13 @@ export function Widget() {
     const vramPct = v?.vram_usada != null && v.vram_total ? (v.vram_usada / v.vram_total) * 100 : null;
     type Item = { id: Id; nome: string; resumo: string; grande: string; sub: string; max: number; pct: number | null; extra: string[] };
     const lista: Item[] = [
-      { id: "cpu", nome: "CPU", resumo: cpu == null ? "…" : `${cpu.toFixed(0)}%`, grande: cpu == null ? "…" : `${cpu.toFixed(0)}%`, sub: d ? `${d.cpu_nome} · ${d.cpu_nucleos} núcleos` : "", max: 100, pct: cpu, extra: [d ? `Ligado há ${Math.floor(d.ligado_ha_s / 3600)} h ${Math.floor((d.ligado_ha_s % 3600) / 60)} min` : ""] },
-      { id: "ram", nome: "Memória", resumo: d ? `${d.memoria.percentual.toFixed(0)}%` : "…", grande: d ? `${d.memoria.percentual.toFixed(0)}%` : "…", sub: d ? `${bytes(d.memoria.usada)} de ${bytes(d.memoria.total)}` : "", max: 100, pct: d?.memoria.percentual ?? null, extra: [d && d.swap_total ? `Arquivo de paginação: ${bytes(d.swap_usado ?? 0)} de ${bytes(d.swap_total)}` : ""] },
-      { id: "gpu", nome: "GPU", resumo: v?.gpu_uso != null ? `${v.gpu_uso.toFixed(0)}%` : "—", grande: v?.gpu_uso != null ? `${v.gpu_uso.toFixed(0)}%` : "—", sub: v?.gpu_nome || "Placa de vídeo", max: 100, pct: v?.gpu_uso ?? null, extra: [v?.gpu_temp != null ? `Temperatura da placa: ${v.gpu_temp.toFixed(0)} °C` : "Temperatura da placa: só em NVIDIA"] },
-      { id: "vram", nome: "Mem. de vídeo", resumo: vramPct != null ? `${vramPct.toFixed(0)}%` : "—", grande: vramPct != null ? `${vramPct.toFixed(0)}%` : "—", sub: v?.vram_usada != null && v.vram_total ? `${bytes(v.vram_usada)} de ${bytes(v.vram_total)}` : "Memória da placa", max: 100, pct: vramPct, extra: [""] },
-      { id: "rede", nome: v?.rede_tipo ?? "Rede", resumo: taxaRede != null ? `${mbps(taxaRede)} Mb/s` : "—", grande: taxaRede != null ? `${mbps(taxaRede)} Mb/s` : "—", sub: [v?.rede_nome, v?.rede_mbps ? `link de ${v.rede_mbps} Mb/s` : null].filter(Boolean).join(" · ") || "Tráfego agora", max: Math.max(1e6, ...serie.rede, 1e6), pct: null, extra: [v?.ping_ms != null ? `Ping: ${v.ping_ms} ms` : "", v?.sinal != null ? `Sinal do Wi-Fi: ${v.sinal}%` : ""] },
-      { id: "tela", nome: "Tela", resumo: v?.taxa_hz ? `${v.taxa_hz} Hz` : "—", grande: v?.taxa_hz ? `${v.taxa_hz} Hz` : "—", sub: v?.resolucao ? `Taxa de atualização · ${v.resolucao}` : "Taxa de atualização", max: Math.max(60, v?.taxa_hz ?? 60), pct: null, extra: [""] },
-      { id: "temp", nome: "Temperatura", resumo: temp != null ? `${temp.toFixed(0)} °C` : "—", grande: temp != null ? `${temp.toFixed(0)} °C` : "—", sub: temp == null ? "Este computador não informa" : "Maior sensor do processador", max: 100, pct: temp, extra: [d?.bateria ? `Bateria: ${d.bateria.nivel.toFixed(0)}% (${d.bateria.estado})` : ""] },
+      { id: "cpu", nome: "CPU", resumo: cpu == null ? "…" : `${cpu.toFixed(0)}%`, grande: cpu == null ? "…" : `${cpu.toFixed(0)}%`, sub: d ? tf`${d.cpu_nome} · ${d.cpu_nucleos} núcleos` : "", max: 100, pct: cpu, extra: [d ? tf`Ligado há ${Math.floor(d.ligado_ha_s / 3600)} h ${Math.floor((d.ligado_ha_s % 3600) / 60)} min` : ""] },
+      { id: "ram", nome: tx("Memória"), resumo: d ? `${d.memoria.percentual.toFixed(0)}%` : "…", grande: d ? `${d.memoria.percentual.toFixed(0)}%` : "…", sub: d ? tf`${bytes(d.memoria.usada)} de ${bytes(d.memoria.total)}` : "", max: 100, pct: d?.memoria.percentual ?? null, extra: [d && d.swap_total ? tf`Arquivo de paginação: ${bytes(d.swap_usado ?? 0)} de ${bytes(d.swap_total)}` : ""] },
+      { id: "gpu", nome: "GPU", resumo: v?.gpu_uso != null ? `${v.gpu_uso.toFixed(0)}%` : "—", grande: v?.gpu_uso != null ? `${v.gpu_uso.toFixed(0)}%` : "—", sub: v?.gpu_nome || tx("Placa de vídeo"), max: 100, pct: v?.gpu_uso ?? null, extra: [v?.gpu_temp != null ? tf`Temperatura da placa: ${v.gpu_temp.toFixed(0)} °C` : tx("Temperatura da placa: só em NVIDIA")] },
+      { id: "vram", nome: tx("Mem. de vídeo"), resumo: vramPct != null ? `${vramPct.toFixed(0)}%` : "—", grande: vramPct != null ? `${vramPct.toFixed(0)}%` : "—", sub: v?.vram_usada != null && v.vram_total ? tf`${bytes(v.vram_usada)} de ${bytes(v.vram_total)}` : tx("Memória da placa"), max: 100, pct: vramPct, extra: [""] },
+      { id: "rede", nome: v?.rede_tipo ?? tx("Rede"), resumo: taxaRede != null ? `${mbps(taxaRede)} Mb/s` : "—", grande: taxaRede != null ? `${mbps(taxaRede)} Mb/s` : "—", sub: [v?.rede_nome, v?.rede_mbps ? tf`link de ${v.rede_mbps} Mb/s` : null].filter(Boolean).join(" · ") || tx("Tráfego agora"), max: Math.max(1e6, ...serie.rede, 1e6), pct: null, extra: [v?.ping_ms != null ? `Ping: ${v.ping_ms} ms` : "", v?.sinal != null ? tf`Sinal do Wi-Fi: ${v.sinal}%` : ""] },
+      { id: "tela", nome: tx("Tela"), resumo: v?.taxa_hz ? `${v.taxa_hz} Hz` : "—", grande: v?.taxa_hz ? `${v.taxa_hz} Hz` : "—", sub: v?.resolucao ? tf`Taxa de atualização · ${v.resolucao}` : tx("Taxa de atualização"), max: Math.max(60, v?.taxa_hz ?? 60), pct: null, extra: [""] },
+      { id: "temp", nome: tx("Temperatura"), resumo: temp != null ? `${temp.toFixed(0)} °C` : "—", grande: temp != null ? `${temp.toFixed(0)} °C` : "—", sub: temp == null ? tx("Este computador não informa") : tx("Maior sensor do processador"), max: 100, pct: temp, extra: [d?.bateria ? tf`Bateria: ${d.bateria.nivel.toFixed(0)}% (${d.bateria.estado})` : ""] },
     ];
     return lista;
   }, [d, v, serie.rede]);
@@ -160,10 +161,10 @@ export function Widget() {
       <div data-tauri-drag-region className="flex items-center justify-between px-3 pt-2 pb-1">
         <span data-tauri-drag-region className="pointer-events-none"><LogoVivo tam={22} /></span>
         <div className="flex items-center gap-2">
-          {aoLigar !== null && <button aria-pressed={aoLigar} title={aoLigar ? "O widget abre sozinho quando você liga o PC" : "Clique para o widget abrir sozinho quando você ligar o PC"} onClick={() => void alternarAoLigar()} className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${aoLigar ? (tema ? "border-neon bg-neon text-fundo" : "border-cyan-300 bg-cyan-300 text-[#04121c]") : "border-white/30 text-white/70 hover:text-white"}`}>Ao ligar o PC {aoLigar ? "sim" : "não"}</button>}
-          <button aria-pressed={sobrepor} title={sobrepor ? "Sobrepor ligado: fica por cima de todas as janelas" : "Sobrepor desligado: fica só na área de trabalho"} onClick={alternarSobrepor} className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${sobrepor ? (tema ? "border-neon bg-neon text-fundo" : "border-cyan-300 bg-cyan-300 text-[#04121c]") : "border-white/30 text-white/70 hover:text-white"}`}>Sobrepor {sobrepor ? "ligado" : "desligado"}</button>
-          <input type="range" min={10} max={95} value={vidro} onChange={(e) => mudarVidro(Number(e.target.value))} title="Fundo de vidro: mais claro ← → mais escuro" aria-label="Escuridão do fundo" className={`h-1 w-14 cursor-pointer ${tema ? "accent-neon" : "accent-cyan-300"}`} />
-          <button aria-label="Fechar widget" className="px-1 text-xs text-white/60 hover:text-white" onClick={() => void fechar()}>✕</button>
+          {aoLigar !== null && <button aria-pressed={aoLigar} title={aoLigar ? tx("O widget abre sozinho quando você liga o PC") : tx("Clique para o widget abrir sozinho quando você ligar o PC")} onClick={() => void alternarAoLigar()} className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${aoLigar ? (tema ? "border-neon bg-neon text-fundo" : "border-cyan-300 bg-cyan-300 text-[#04121c]") : "border-white/30 text-white/70 hover:text-white"}`}>{tf`Ao ligar o PC ${aoLigar ? tx("sim") : tx("não")}`}</button>}
+          <button aria-pressed={sobrepor} title={sobrepor ? tx("Sobrepor ligado: fica por cima de todas as janelas") : tx("Sobrepor desligado: fica só na área de trabalho")} onClick={alternarSobrepor} className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${sobrepor ? (tema ? "border-neon bg-neon text-fundo" : "border-cyan-300 bg-cyan-300 text-[#04121c]") : "border-white/30 text-white/70 hover:text-white"}`}>{tf`Sobrepor ${sobrepor ? tx("ligado") : tx("desligado")}`}</button>
+          <input type="range" min={10} max={95} value={vidro} onChange={(e) => mudarVidro(Number(e.target.value))} title={tx("Fundo de vidro: mais claro ← → mais escuro")} aria-label={tx("Escuridão do fundo")} className={`h-1 w-14 cursor-pointer ${tema ? "accent-neon" : "accent-cyan-300"}`} />
+          <button aria-label={tx("Fechar widget")} className="px-1 text-xs text-white/60 hover:text-white" onClick={() => void fechar()}>✕</button>
         </div>
       </div>
       <div className="flex min-h-0 flex-1 gap-2 px-3 pt-1">
@@ -179,12 +180,12 @@ export function Widget() {
           <div className="text-3xl font-extrabold leading-tight tabular-nums" style={{ color: cor }}>{atual.grande}</div>
           <div className="mb-1 truncate text-[10px] text-white/60" title={atual.sub}>{atual.sub}</div>
           <Grafico dados={serie[atual.id]} max={atual.max} cor={cor} />
-          <div className="mt-0.5 flex justify-between text-[9px] text-white/40"><span>60 s</span><span>agora</span></div>
+          <div className="mt-0.5 flex justify-between text-[9px] text-white/40"><span>60 s</span><span>{tx("agora")}</span></div>
           {atual.extra.filter(Boolean).map((t) => <div key={t} className="text-[10px] text-white/70">{t}</div>)}
         </div>
       </div>
       <div className="px-3 pb-2 pt-1">
-        <button disabled={ocupado} onClick={() => void liberar()} className={`w-full rounded-lg py-1.5 text-xs font-extrabold disabled:opacity-60 ${tema ? "bg-neon text-fundo" : "bg-cyan-300 text-[#04121c]"}`}>{ocupado ? "Liberando…" : msg || "Liberar RAM"}</button>
+        <button disabled={ocupado} onClick={() => void liberar()} className={`w-full rounded-lg py-1.5 text-xs font-extrabold disabled:opacity-60 ${tema ? "bg-neon text-fundo" : "bg-cyan-300 text-[#04121c]"}`}>{ocupado ? tx("Liberando…") : msg || tx("Liberar RAM")}</button>
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import type { Categoria, Regra } from "./ponte";
+import { t, tf } from "./idioma.ts";
 
 export const CATEGORIAS: { id: Categoria; rotulo: string }[] = [
   { id: "imagens", rotulo: "Imagens" }, { id: "videos", rotulo: "Vídeos" }, { id: "audios", rotulo: "Áudios" },
@@ -20,25 +21,25 @@ export const semCondicao = (r: Regra): boolean => {
 /** Mesmas regras de validação do motor, para avisar antes de enviar. */
 export function validar(r: Regra): string[] {
   const e: string[] = [];
-  if (!r.nome.trim()) e.push("Dê um nome à regra.");
-  if (semCondicao(r)) e.push("Escolha pelo menos uma condição.");
+  if (!r.nome.trim()) e.push(t("Dê um nome à regra."));
+  if (semCondicao(r)) e.push(t("Escolha pelo menos uma condição."));
   const { tamanho_min: a, tamanho_max: b } = r.condicoes;
-  if (a != null && b != null && a > b) e.push("O tamanho mínimo é maior que o máximo.");
-  if (r.acao.tipo === "mover" && !r.acao.destino.trim()) e.push("Informe a pasta de destino.");
+  if (a != null && b != null && a > b) e.push(t("O tamanho mínimo é maior que o máximo."));
+  if (r.acao.tipo === "mover" && !r.acao.destino.trim()) e.push(t("Informe a pasta de destino."));
   return e;
 }
 
 export function frase(r: Regra): string {
   const c = r.condicoes;
   const partes: string[] = [];
-  if (c.categorias.length) partes.push(`do tipo ${c.categorias.map((x) => CATEGORIAS.find((k) => k.id === x)?.rotulo ?? x).join(" ou ")}`);
-  if (c.extensoes.length) partes.push(`com extensão ${c.extensoes.map((x) => "." + x.replace(/^\./, "")).join(", ")}`);
-  if (c.nome_contem) partes.push(`com “${c.nome_contem}” no nome`);
-  if (c.tamanho_min != null) partes.push(`maiores que ${Math.round(c.tamanho_min / 1048576)} MB`);
-  if (c.tamanho_max != null) partes.push(`menores que ${Math.round(c.tamanho_max / 1048576)} MB`);
-  if (c.parado_dias_min != null) partes.push(`parados há ${c.parado_dias_min}+ dias`);
-  const quais = partes.length ? `Arquivos ${partes.join(", ")}` : "Arquivos (escolha as condições)";
-  return `${quais} → ${r.acao.tipo === "quarentena" ? "quarentena do Vlop Clean" : `pasta “${r.acao.destino || "?"}”`}`;
+  if (c.categorias.length) partes.push(tf`do tipo ${c.categorias.map((x) => CATEGORIAS.find((k) => k.id === x)?.rotulo ?? x).map(t).join(t(" ou "))}`);
+  if (c.extensoes.length) partes.push(tf`com extensão ${c.extensoes.map((x) => "." + x.replace(/^\./, "")).join(", ")}`);
+  if (c.nome_contem) partes.push(tf`com “${c.nome_contem}” no nome`);
+  if (c.tamanho_min != null) partes.push(tf`maiores que ${Math.round(c.tamanho_min / 1048576)} MB`);
+  if (c.tamanho_max != null) partes.push(tf`menores que ${Math.round(c.tamanho_max / 1048576)} MB`);
+  if (c.parado_dias_min != null) partes.push(tf`parados há ${c.parado_dias_min}+ dias`);
+  const quais = partes.length ? tf`Arquivos ${partes.join(", ")}` : t("Arquivos (escolha as condições)");
+  return `${quais} → ${r.acao.tipo === "quarentena" ? t("quarentena do Vlop Clean") : tf`pasta “${r.acao.destino || "?"}”`}`;
 }
 
 const CHAVE = "vindex.regras";

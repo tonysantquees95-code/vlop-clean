@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent as Toque } from "react";
 import type { Miniaturas } from "./navegador.ts";
 import { lerPaginas, todas } from "./paginas.ts";
 import { mover } from "./preferencias.ts";
+import { t as tx, tf } from "../i18n";
 
 const MAX = 200;
 
@@ -38,13 +39,13 @@ export function OrganizarPaginas({ dados, senha, texto, aoTexto }: { dados: Uint
     let vivo = true; let aberta: Miniaturas | null = null;
     setMini(null); setProblema("");
     import("./navegador.ts").then((m) => m.abrirMiniaturas(dados, senha)).then((m) => { if (!vivo) { m.fechar(); return; } aberta = m; setMini(m); })
-      .catch((e: unknown) => { if (vivo) setProblema(e instanceof Error && /senha/i.test(e.message) ? "Digite a senha abaixo para ver as páginas." : "Não consegui mostrar as páginas. Escreva a nova ordem no campo abaixo."); });
+      .catch((e: unknown) => { if (vivo) setProblema(e instanceof Error && /senha|password/i.test(e.message) ? tx("Digite a senha abaixo para ver as páginas.") : tx("Não consegui mostrar as páginas. Escreva a nova ordem no campo abaixo.")); });
     return () => { vivo = false; aberta?.fechar(); };
   }, [dados, senha]);
 
   if (problema) return <p className="mt-3 text-xs text-suave">{problema}</p>;
-  if (!mini) return <p className="mt-3 text-xs text-suave">Carregando as páginas…</p>;
-  if (mini.total > MAX) return <p className="mt-3 text-xs text-suave">Este PDF tem mais de {MAX} páginas: escreva a nova ordem no campo abaixo.</p>;
+  if (!mini) return <p className="mt-3 text-xs text-suave">{tx("Carregando as páginas…")}</p>;
+  if (mini.total > MAX) return <p className="mt-3 text-xs text-suave">{tf`Este PDF tem mais de ${MAX} páginas: escreva a nova ordem no campo abaixo.`}</p>;
 
   let ordem = todas(mini.total);
   try { if (texto.trim()) ordem = lerPaginas(texto, mini.total); } catch { /* ordem digitada pela metade: mostra a original */ }
@@ -63,23 +64,23 @@ export function OrganizarPaginas({ dados, senha, texto, aoTexto }: { dados: Uint
   return (
     <div className="mt-3" data-testid="organizar-paginas">
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <p className="basis-full text-xs text-suave" aria-live="polite">Arraste as páginas para mudar a ordem. {ordem.length} de {mini.total} {mini.total === 1 ? "página" : "páginas"}.</p>
-        <button type="button" onClick={() => escrever([...ordem].reverse())} className="min-h-10 rounded-full border border-borda px-4 text-xs font-medium hover:bg-white/5">Inverter</button>
-        <button type="button" disabled={!texto.trim()} onClick={() => aoTexto("")} className="min-h-10 rounded-full border border-borda px-4 text-xs font-medium hover:bg-white/5 disabled:opacity-40">Desfazer tudo</button>
+        <p className="basis-full text-xs text-suave" aria-live="polite">{tf`Arraste as páginas para mudar a ordem. ${ordem.length} de ${mini.total} ${mini.total === 1 ? tx("página") : tx("páginas")}.`}</p>
+        <button type="button" onClick={() => escrever([...ordem].reverse())} className="min-h-10 rounded-full border border-borda px-4 text-xs font-medium hover:bg-white/5">{tx("Inverter")}</button>
+        <button type="button" disabled={!texto.trim()} onClick={() => aoTexto("")} className="min-h-10 rounded-full border border-borda px-4 text-xs font-medium hover:bg-white/5 disabled:opacity-40">{tx("Desfazer tudo")}</button>
       </div>
       <ol ref={grade} className="grid grid-cols-2 gap-3 min-[480px]:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
         {ordem.map((p, i) => (
           <li key={p} data-pagina-original={p} className={`rounded-xl border-2 p-1.5 transition ${arrastada === p ? "border-neon bg-neon/20" : "border-white/15 bg-white/[0.04]"}`}>
-            <div className="cursor-grab touch-none select-none" aria-label={`Arrastar a página ${p + 1}`}
+            <div className="cursor-grab touch-none select-none" aria-label={tf`Arrastar a página ${p + 1}`}
               onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); setArrastada(p); }}
               onPointerMove={arrastar} onPointerUp={() => setArrastada(null)} onPointerCancel={() => setArrastada(null)}>
               <Folha n={p + 1} mini={mini} />
             </div>
-            <p className="my-1 text-center text-xs text-suave">Página {p + 1}</p>
+            <p className="my-1 text-center text-xs text-suave">{tf`Página ${p + 1}`}</p>
             <div className="flex gap-1.5">
-              <button type="button" aria-label={`Mover a página ${p + 1} para antes`} disabled={i === 0} onClick={() => escrever(mover(ordem, i, i - 1))} className={BOTAO}>←</button>
-              <button type="button" aria-label={`Mover a página ${p + 1} para depois`} disabled={i === ordem.length - 1} onClick={() => escrever(mover(ordem, i, i + 1))} className={BOTAO}>→</button>
-              <button type="button" aria-label={`Tirar a página ${p + 1}`} disabled={ordem.length === 1} onClick={() => escrever(ordem.filter((x) => x !== p))} className={BOTAO}>×</button>
+              <button type="button" aria-label={tf`Mover a página ${p + 1} para antes`} disabled={i === 0} onClick={() => escrever(mover(ordem, i, i - 1))} className={BOTAO}>←</button>
+              <button type="button" aria-label={tf`Mover a página ${p + 1} para depois`} disabled={i === ordem.length - 1} onClick={() => escrever(mover(ordem, i, i + 1))} className={BOTAO}>→</button>
+              <button type="button" aria-label={tf`Tirar a página ${p + 1}`} disabled={ordem.length === 1} onClick={() => escrever(ordem.filter((x) => x !== p))} className={BOTAO}>×</button>
             </div>
           </li>
         ))}

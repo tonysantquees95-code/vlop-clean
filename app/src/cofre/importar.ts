@@ -1,6 +1,7 @@
 // Importar as senhas que o Chrome exporta em CSV (o Edge e o Brave usam o mesmo formato).
 // Tudo acontece no aparelho: o arquivo é lido na memória, vira itens do cofre (cifrados antes de subir) e não é guardado nem enviado.
 import { empacotar, novoItem, salvarItens, visiveis, type Item, type Pacote } from "./cripto.ts";
+import { t as tx, tf } from "../idioma.ts";
 
 /** Mesmo limite do servidor: 1 MB de texto cifrado. */
 export const MAX_PACOTE = 1024 * 1024;
@@ -28,7 +29,7 @@ export function lerCsv(texto: string): string[][] {
       linha.push(campo); linhas.push(linha); linha = []; campo = "";
     } else campo += c;
   }
-  if (aspas) throw new Error("O arquivo está incompleto (uma aspa ficou aberta). Exporte as senhas de novo no Chrome.");
+  if (aspas) throw new Error(tx("O arquivo está incompleto (uma aspa ficou aberta). Exporte as senhas de novo no Chrome."));
   if (campo !== "" || linha.length) { linha.push(campo); linhas.push(linha); }
   return linhas.filter((l) => l.some((x) => x !== ""));
 }
@@ -39,13 +40,13 @@ const nomeDoSite = (url: string): string => {
 };
 
 export function lerSenhasDoChrome(texto: string): Leitura {
-  if (texto.length > MAX_ARQUIVO) throw new Error("Esse arquivo é grande demais para ser uma exportação de senhas.");
+  if (texto.length > MAX_ARQUIVO) throw new Error(tx("Esse arquivo é grande demais para ser uma exportação de senhas."));
   const [cabecalho, ...resto] = lerCsv(texto);
   const colunas = (cabecalho ?? []).map((c) => c.trim().toLowerCase());
   const col = (...nomes: string[]) => colunas.findIndex((c) => nomes.includes(c));
   const iNome = col("name"), iUrl = col("url"), iUsuario = col("username"), iSenha = col("password"), iNota = col("note", "notes");
-  if (iSenha < 0 || iUsuario < 0 || (iUrl < 0 && iNome < 0)) throw new Error("Esse arquivo não é a exportação de senhas do Chrome. Ele precisa ter as colunas url, username e password.");
-  if (resto.length > MAX_LINHAS) throw new Error(`O arquivo tem mais de ${MAX_LINHAS} senhas, mais do que o cofre aguenta.`);
+  if (iSenha < 0 || iUsuario < 0 || (iUrl < 0 && iNome < 0)) throw new Error(tx("Esse arquivo não é a exportação de senhas do Chrome. Ele precisa ter as colunas url, username e password."));
+  if (resto.length > MAX_LINHAS) throw new Error(tf`O arquivo tem mais de ${MAX_LINHAS} senhas, mais do que o cofre aguenta.`);
   const senhas: SenhaLida[] = [];
   let semSenha = 0;
   for (const l of resto) {
@@ -53,7 +54,7 @@ export function lerSenhasDoChrome(texto: string): Leitura {
     const senha = v(iSenha); // a senha vai exatamente como está (espaço também faz parte)
     if (!senha) { semSenha++; continue; }
     const url = v(iUrl).trim();
-    senhas.push({ nome: v(iNome).trim() || nomeDoSite(url) || "(sem nome)", url, usuario: v(iUsuario).trim(), senha, nota: v(iNota) });
+    senhas.push({ nome: v(iNome).trim() || nomeDoSite(url) || tx("(sem nome)"), url, usuario: v(iUsuario).trim(), senha, nota: v(iNota) });
   }
   return { senhas, semSenha };
 }
@@ -75,7 +76,7 @@ export function planejarImportacao(existentes: Item[], lidas: SenhaLida[], agora
     if (ja?.has(s.senha)) { repetidas++; continue; }
     if (ja) senhaDiferente++;
     anotar(k, s.senha);
-    novos.push({ ...novoItem("senha"), titulo: ja ? `${s.nome} (outra senha do Chrome)` : s.nome, usuario: s.usuario, segredo: s.senha, url: s.url, notas: s.nota, atualizado: agora });
+    novos.push({ ...novoItem("senha"), titulo: ja ? tf`${s.nome} (outra senha do Chrome)` : s.nome, usuario: s.usuario, segredo: s.senha, url: s.url, notas: s.nota, atualizado: agora });
   }
   return { novos, repetidas, senhaDiferente };
 }
